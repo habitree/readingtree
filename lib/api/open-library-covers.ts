@@ -22,7 +22,7 @@ export function normalizeIsbnForCover(isbn: string): string {
 
 /**
  * Open Library Covers URL만 생성 (네트워크 호출 없음).
- * 표지가 없어도 404 이미지가 반환되므로, “저장용”으로 쓸 때는 resolveOpenLibraryCoverUrl 사용 권장.
+ * 표지가 없어도 200 + 1x1 GIF가 반환되므로, “저장용”으로 쓸 때는 resolveOpenLibraryCoverUrl 사용 권장.
  */
 export function getOpenLibraryCoverUrl(
   isbn: string,
@@ -57,7 +57,8 @@ export async function resolveOpenLibraryCoverUrl(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, {
+    // 표지가 없어도 200 + 1x1 GIF 를 주므로, default=false 로 없는 표지를 404 로 받는다
+    const res = await fetch(`${url}?default=false`, {
       method: "HEAD",
       signal: controller.signal,
       cache: "no-store",
