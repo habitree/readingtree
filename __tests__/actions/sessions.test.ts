@@ -41,7 +41,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminSupabaseClient: vi.fn().mockReturnValue(mockSupabase),
 }));
 
-vi.mock("@/app/actions/points", () => ({
+vi.mock("@/lib/points/server", () => ({
   earnPoints: mockEarnPoints,
 }));
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { POINT_PACKAGES } from "@/lib/subscription/pricing-data";
 import { IS_TOSS_ENABLED } from "@/lib/payment/config";
 import type {
@@ -69,7 +70,8 @@ export async function createPaymentOrder(
   const orderId = generateOrderId();
 
   // 주문 생성
-  const { error: insertError } = await supabase.from("payment_orders").insert({
+  // 주문 쓰기는 서버만 한다 (사용자 세션으로는 payment_orders 쓰기 불가)
+  const { error: insertError } = await createAdminSupabaseClient().from("payment_orders").insert({
     user_id: user.id,
     order_id: orderId,
     package_id: pkg.id,

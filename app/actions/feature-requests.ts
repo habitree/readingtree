@@ -2,7 +2,7 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { earnPoints } from "@/app/actions/points";
+import { earnPoints } from "@/lib/points/server";
 import { sanitizeSearchQuery } from "@/lib/utils/validation";
 import { getFeatureAreaById } from "@/lib/constants/feature-area-tree";
 import type {

@@ -17,7 +17,7 @@ import { callAnthropic, parseAnthropicStream } from "@/lib/ai/providers/anthropi
 import { checkRateLimit } from "@/lib/middleware/rate-limit";
 import { processRecommendedBooks } from "@/lib/ai/utils/book-registration";
 import { checkFeatureAccess } from "@/app/actions/subscription";
-import { spendPoints } from "@/app/actions/points";
+import { spendPoints } from "@/lib/points/server";
 import type { ChatContext, ChatMode } from "@/types/ai/chat";
 import type { AIProvider } from "@/types/ai/settings";
 import { MEMORY_EXTRACTION_PROMPT } from "@/lib/ai/prompts/memory-prompts";

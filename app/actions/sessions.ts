@@ -25,7 +25,7 @@ import type {
   EndSessionInput,
 } from "@/types/progress";
 import type { AddDetailInput } from "@/types/note";
-import { earnPoints } from "./points";
+import { earnPoints } from "@/lib/points/server";
 import { updateBookProgress } from "./books/progress";
 import { getLastEndPage } from "./progress";
 import { recordRecordEvent } from "./tracking/records";

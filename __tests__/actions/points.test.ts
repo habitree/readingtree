@@ -8,7 +8,8 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 // Import after mocking
-import { earnPoints, getUserPoints } from "@/app/actions/points";
+import { getUserPoints } from "@/app/actions/points";
+import { earnPoints } from "@/lib/points/server";
 
 describe("earnPoints", () => {
   beforeEach(() => {

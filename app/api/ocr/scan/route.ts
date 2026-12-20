@@ -5,7 +5,7 @@ import { correctOcrText, isOcrCorrectionAvailable } from "@/lib/ai/ocr-correctio
 import { recordOcrSuccess, recordOcrFailure } from "@/app/actions/ai/ocr";
 import { checkRateLimit } from "@/lib/middleware/rate-limit";
 import { checkFeatureAccess } from "@/app/actions/subscription";
-import { spendPoints } from "@/app/actions/points";
+import { spendPoints } from "@/lib/points/server";
 
 /**
  * 동기 OCR API (인라인 스캐너 전용)

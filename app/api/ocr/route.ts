@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { verifyNoteOwnership, createTranscriptionInitial } from "@/app/actions/notes";
 import { checkRateLimit } from "@/lib/middleware/rate-limit";
 import { checkFeatureAccess } from "@/app/actions/subscription";
-import { spendPoints } from "@/app/actions/points";
+import { spendPoints } from "@/lib/points/server";
 
 /**
  * OCR 처리 요청 API

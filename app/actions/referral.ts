@@ -2,7 +2,7 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { earnPoints } from "@/app/actions/points";
+import { earnPoints } from "@/lib/points/server";
 import type { User } from "@supabase/supabase-js";
 import { REFERRAL_LIMITS } from "@/lib/constants/limits";
 

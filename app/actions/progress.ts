@@ -23,7 +23,7 @@ import { computeRobustPace, DEFAULT_PACE_CONSTANTS } from "@/lib/reading/pace";
 import { summarizeReadingTime } from "@/lib/reading/time-stats";
 import { getKSTToday } from "@/lib/utils/timezone";
 import type { NoteWithBook } from "@/types/note";
-import { earnPoints } from "./points";
+import { earnPoints } from "@/lib/points/server";
 import { updateBookProgress } from "./books/progress";
 
 /**

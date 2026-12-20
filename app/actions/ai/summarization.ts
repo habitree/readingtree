@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin"; // books 수정은 서버만 (사용자 세션으로는 불가)
 import { searchBooks } from "@/lib/api/book-search";
 import { summarizeWithGemini } from "@/lib/ai/providers/gemini";
 
@@ -58,7 +59,7 @@ export async function getBookDescriptionSummary(
       if (descriptionSummary && descriptionSummary.trim().length > 0) {
         void (async () => {
           try {
-            const { error: updateError } = await supabase
+            const { error: updateError } = await createAdminSupabaseClient()
               .from("books")
               .update({ description_summary: descriptionSummary.trim() })
               .eq("id", bookId);
@@ -122,7 +123,7 @@ export async function getBookDescriptionSummary(
         }
 
         if (Object.keys(updateData).length > 0) {
-          const { error: updateError } = await supabase
+          const { error: updateError } = await createAdminSupabaseClient()
             .from("books")
             .update(updateData)
             .eq("id", bookId);

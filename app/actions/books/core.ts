@@ -7,7 +7,7 @@ import { fetchBookPageCount } from "@/lib/api/book-page-count";
 import type { ReadingStatus } from "@/types/book";
 import { isValidUUID, sanitizeErrorForLogging } from "@/lib/utils/validation";
 import type { User } from "@supabase/supabase-js";
-import { earnPoints, updateStreak } from "../points";
+import { earnPoints, updateStreak } from "@/lib/points/server";
 import { getBookDescriptionSummary as _getBookDescriptionSummary } from '../ai/summarization';
 import { normalizePublishedDate } from "./_shared";
 import type { AddBookInput } from "./_shared";

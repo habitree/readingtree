@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin"; // books 수정은 서버만 (사용자 세션으로는 불가)
 import { getCurrentUser } from "@/app/actions/auth";
 import { searchBooks, transformBookItem } from "@/lib/api/book-search";
 import { resolveOpenLibraryCoverUrl } from "@/lib/api/open-library-covers";
@@ -140,7 +141,7 @@ export async function getUserBooks(
             if (searchResponse.items && searchResponse.items.length > 0) {
               const foundBook = transformBookItem(searchResponse.items[0]);
               if (foundBook.cover_image_url) {
-                await supabase
+                await createAdminSupabaseClient()
                   .from("books")
                   .update({ cover_image_url: foundBook.cover_image_url })
                   .eq("id", book.id);
@@ -152,7 +153,7 @@ export async function getUserBooks(
               timeoutMs: OPEN_LIBRARY_COVER_TIMEOUT_MS,
             });
             if (coverUrl) {
-              await supabase
+              await createAdminSupabaseClient()
                 .from("books")
                 .update({ cover_image_url: coverUrl })
                 .eq("id", book.id);
@@ -250,7 +251,7 @@ export async function getUserBooks(
             timeoutMs: OPEN_LIBRARY_COVER_TIMEOUT_MS,
           });
           if (coverUrl) {
-            await supabase.from("books").update({ cover_image_url: coverUrl }).eq("id", b.id);
+            await createAdminSupabaseClient().from("books").update({ cover_image_url: coverUrl }).eq("id", b.id);
           }
         } catch {
           // 무시 - 백그라운드 처리
@@ -721,7 +722,7 @@ export async function getBookDetail(userBookId: string, user?: User | null) {
           const searchResponse = await searchByIsbn({ query: sampleBook.isbn, display: 1 });
           if (searchResponse.items && searchResponse.items.length > 0) {
             finalCoverImageUrl = searchResponse.items[0].image;
-            await supabase
+            await createAdminSupabaseClient()
               .from("books")
               .update({ cover_image_url: finalCoverImageUrl })
               .eq("id", sampleBook.id);
@@ -738,7 +739,7 @@ export async function getBookDetail(userBookId: string, user?: User | null) {
               timeoutMs: OPEN_LIBRARY_COVER_TIMEOUT_MS,
             });
             if (openLibUrl) {
-              await supabase
+              await createAdminSupabaseClient()
                 .from("books")
                 .update({ cover_image_url: openLibUrl })
                 .eq("id", sampleBook.id);
@@ -840,8 +841,7 @@ export async function getBookDetail(userBookId: string, user?: User | null) {
     })
       .then(async (openLibUrl) => {
         if (openLibUrl) {
-          const bgSupabase = await createServerSupabaseClient();
-          await bgSupabase
+          await createAdminSupabaseClient()
             .from("books")
             .update({ cover_image_url: openLibUrl })
             .eq("id", bookIdForCover);

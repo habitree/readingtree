@@ -15,7 +15,7 @@ import type {
 import { isValidUUID, isValidLength, isValidTags, sanitizeErrorMessage, sanitizeErrorForLogging } from "@/lib/utils/validation";
 import type { User } from "@supabase/supabase-js";
 import { getCurrentUser } from "./auth";
-import { earnPoints, updateStreak, spendPoints } from "./points";
+import { earnPoints, updateStreak, spendPoints } from "@/lib/points/server";
 import type { PointActionType } from "@/types/points";
 import { getRandomDefaultCoverPath } from "@/lib/constants/default-covers";
 import { READTREE_BOOK_ID } from "@/lib/constants/readtree";

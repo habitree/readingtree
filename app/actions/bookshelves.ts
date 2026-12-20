@@ -11,7 +11,7 @@ import type {
   UpdateBookshelfInput,
 } from "@/types/bookshelf";
 import { checkFeatureAccess } from "./subscription";
-import { spendPoints } from "./points";
+import { spendPoints } from "@/lib/points/server";
 
 /**
  * 사용자의 모든 서재 목록 조회

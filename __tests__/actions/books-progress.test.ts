@@ -8,12 +8,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 // earnPoints / updateStreak mock
-vi.mock("@/app/actions/points", () => ({
+vi.mock("@/lib/points/server", () => ({
   earnPoints: vi.fn().mockResolvedValue({ success: true, points_earned: 60, new_total: 100 }),
   updateStreak: vi.fn().mockResolvedValue({ streak: 1, isNewDay: true }),
 }));
 
-import { earnPoints } from "@/app/actions/points";
+import { earnPoints } from "@/lib/points/server";
 
 describe("updateBookStatus — 완독 시 포인트", () => {
   beforeEach(() => {
@@ -31,7 +31,7 @@ describe("updateBookStatus — 완독 시 포인트", () => {
     // (실제 updateBookStatus는 Supabase 체이닝이 복잡해서 통합 테스트에서 검증)
 
     // earnPoints가 book_complete로 호출되는지만 단위 테스트
-    const { earnPoints: mockEarnPoints } = await import("@/app/actions/points");
+    const { earnPoints: mockEarnPoints } = await import("@/lib/points/server");
 
     await mockEarnPoints("book_complete", {
       referenceId: "user-book-1",
