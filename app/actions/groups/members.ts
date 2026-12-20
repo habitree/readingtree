@@ -4,7 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { MemberStatus } from "./_shared";
 import { checkFeatureAccess } from "../subscription";
-import { spendPoints } from "../points";
+import { spendPoints } from "@/lib/points/server";
 import { syncGroupBooksToMember, unlinkGroupBookshelf } from "./books";
 
 /**

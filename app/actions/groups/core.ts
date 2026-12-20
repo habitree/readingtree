@@ -5,7 +5,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { sanitizeSearchQuery } from "@/lib/utils/validation";
 import { checkFeatureAccess } from "@/app/actions/subscription";
-import { spendPoints } from "@/app/actions/points";
+import { spendPoints } from "@/lib/points/server";
 
 /**
  * 모임 생성

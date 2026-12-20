@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPolarClient } from "@/lib/polar";
 import { POINT_PACKAGES } from "@/lib/subscription/pricing-data";
 import { getAppUrl } from "@/lib/utils/url";
@@ -21,6 +22,9 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+
+  // 주문 쓰기는 서버만 한다 (사용자 세션으로는 payment_orders 수정 불가). 사용자 ID는 위 세션에서 확인한 값만 쓴다.
+  const admin = createAdminSupabaseClient();
 
   // 2. 요청 파싱
   let body: { packageId: string };
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
   const orderId = `RT_${timestamp}_${random}`;
 
   // 5. DB에 pending 주문 생성
-  const { error: insertError } = await supabase.from("payment_orders").insert({
+  const { error: insertError } = await admin.from("payment_orders").insert({
     user_id: user.id,
     order_id: orderId,
     package_id: pkg.id,
@@ -128,7 +132,7 @@ export async function POST(request: Request) {
     });
 
     // 주문에 체크아웃 ID 저장
-    await supabase
+    await admin
       .from("payment_orders")
       .update({ payment_key: checkout.id })
       .eq("order_id", orderId);
@@ -141,7 +145,7 @@ export async function POST(request: Request) {
     });
   } catch (err: unknown) {
     // 주문 실패 처리
-    await supabase
+    await admin
       .from("payment_orders")
       .update({
         status: "failed",

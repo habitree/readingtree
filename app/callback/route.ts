@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getAppUrl } from "@/lib/utils/url";
 import { copySocialAvatarToStorage } from "@/lib/supabase/copy-social-avatar";
-import { grantWelcomeBonus } from "@/app/actions/points";
+import { grantWelcomeBonus } from "@/lib/points/server";
 import { processReferralOnSignup } from "@/app/actions/referral";
 import { recordLoginLog } from "@/app/actions/admin/tracking";
 

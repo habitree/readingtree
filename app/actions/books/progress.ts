@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin"; // books 수정은 서버만 (사용자 세션으로는 불가)
 import { getCurrentUser } from "@/app/actions/auth";
 import { revalidatePath } from "next/cache";
 import { searchBooks, transformBookItem } from "@/lib/api/book-search";
@@ -9,7 +10,7 @@ import { resolveOpenLibraryCoverUrl } from "@/lib/api/open-library-covers";
 import type { ReadingStatus } from "@/types/book";
 import { isValidUUID, sanitizeErrorForLogging } from "@/lib/utils/validation";
 import type { User } from "@supabase/supabase-js";
-import { earnPoints, updateStreak } from "../points";
+import { earnPoints, updateStreak } from "@/lib/points/server";
 
 /**
  * 독서 상태 변경
@@ -382,7 +383,7 @@ export async function refreshBookPageCount(
 
     if (pageCountResult.pageCount) {
       // DB 업데이트
-      const { error: updateError } = await supabase
+      const { error: updateError } = await createAdminSupabaseClient()
         .from("books")
         .update({ total_pages: pageCountResult.pageCount })
         .eq("id", bookId);
@@ -447,7 +448,7 @@ export async function updateBookTotalPages(
   }
 
   // 페이지 수 업데이트
-  const { error: updateError } = await supabase
+  const { error: updateError } = await createAdminSupabaseClient()
     .from("books")
     .update({ total_pages: totalPages })
     .eq("id", bookId);
@@ -569,7 +570,7 @@ export async function batchUpdatePageCounts(
       const pageCountResult = await fetchBookPageCount(book.isbn);
 
       if (pageCountResult.pageCount) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await createAdminSupabaseClient()
           .from("books")
           .update({ total_pages: pageCountResult.pageCount })
           .eq("id", book.id);

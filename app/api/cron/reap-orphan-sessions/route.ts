@@ -22,7 +22,8 @@ const ABANDON_HOURS = 12;
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
+  // 시크릿이 없으면 거부한다 (미설정 시 누구나 호출 가능했던 fail-open 차단)
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

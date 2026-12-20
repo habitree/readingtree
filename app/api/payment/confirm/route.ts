@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/middleware/rate-limit";
 import { POINT_PACKAGES } from "@/lib/subscription/pricing-data";
 import { IS_TOSS_ENABLED } from "@/lib/payment/config";
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+
+  // 주문 쓰기는 서버만 한다 (사용자 세션으로는 payment_orders 수정 불가). 사용자 ID는 위 세션에서 확인한 값만 쓴다.
+  const admin = createAdminSupabaseClient();
 
   // 3. 요청 파싱
   let body: ConfirmPaymentRequest;
@@ -94,7 +98,7 @@ export async function POST(request: Request) {
   }
 
   // 4.5. Optimistic Lock: pending → processing 상태 전환 (Race Condition 방지)
-  const { data: lockResult, error: lockError } = await supabase
+  const { data: lockResult, error: lockError } = await admin
     .from("payment_orders")
     .update({ status: "processing" })
     .eq("id", order.id)
@@ -111,7 +115,7 @@ export async function POST(request: Request) {
 
   // 5. 금액 위변조 검증
   if (order.amount !== amount) {
-    await supabase
+    await admin
       .from("payment_orders")
       .update({ status: "failed", failure_code: "AMOUNT_MISMATCH", failure_message: "금액 위변조 감지" })
       .eq("id", order.id);
@@ -154,7 +158,7 @@ export async function POST(request: Request) {
       }
     );
   } catch {
-    await supabase
+    await admin
       .from("payment_orders")
       .update({ status: "failed", failure_code: "NETWORK_ERROR", failure_message: "토스 API 연결 실패" })
       .eq("id", order.id);
@@ -172,7 +176,7 @@ export async function POST(request: Request) {
     const failureCode = tossData.failure?.code || "UNKNOWN";
     const failureMessage = tossData.failure?.message || "결제 승인에 실패했습니다.";
 
-    await supabase
+    await admin
       .from("payment_orders")
       .update({
         status: "failed",
@@ -196,7 +200,7 @@ export async function POST(request: Request) {
   }
 
   // 8. 승인 성공 → 주문 상태 업데이트
-  await supabase
+  await admin
     .from("payment_orders")
     .update({
       status: "confirmed",
@@ -225,7 +229,7 @@ export async function POST(request: Request) {
     ? `${pkg.displayName} 포인트 충전 (${totalPoints}P)`
     : `포인트 충전 (${totalPoints}P)`;
 
-  const { data: chargeResult, error: chargeError } = await supabase.rpc(
+  const { data: chargeResult, error: chargeError } = await admin.rpc(
     "charge_payment_points",
     {
       p_order_id: orderId,
