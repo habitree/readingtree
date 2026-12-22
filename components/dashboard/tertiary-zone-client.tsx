@@ -22,6 +22,8 @@ import { getSampleFilledMonthlyActivities } from "@/app/actions/sample";
 import { generateDemoMonthlyActivities } from "@/lib/demo-calendar-data";
 import type { DailyBookActivity } from "@/app/actions/stats";
 import type { UserPersona, ReadingStats } from "@/types/persona";
+import { useRecordSheetStore } from "@/hooks/use-record-sheet";
+import { toKSTDateKey } from "@/lib/utils/timezone";
 
 interface TertiaryZoneClientProps {
   monthlyActivities: Record<string, DailyBookActivity>;
@@ -45,6 +47,7 @@ function TertiaryContent({
   persona,
   readingStats,
   isFirstUser = false,
+  canRecord = false,
 }: {
   activities: Record<string, DailyBookActivity>;
   year: number;
@@ -53,9 +56,22 @@ function TertiaryContent({
   persona: UserPersona | null;
   readingStats: ReadingStats | null;
   isFirstUser?: boolean;
+  /** 달력 날짜에서 기록 작성 허용 (로그인 사용자) */
+  canRecord?: boolean;
 }) {
   const { t } = useTranslation();
   const hasPersonaData = persona && readingStats;
+  const openRecordStart = useRecordSheetStore((s) => s.openStart);
+  const openRecordPast = useRecordSheetStore((s) => s.openPast);
+
+  // 달력 날짜 → 기록 (오늘은 타이머 시작, 지난 날짜는 지난 기록 · REQ-0024)
+  const handleRecordDate = useCallback(
+    (date: string) => {
+      if (date === toKSTDateKey(new Date())) openRecordStart();
+      else openRecordPast({ date });
+    },
+    [openRecordStart, openRecordPast],
+  );
 
   return (
     <div className="space-y-4">
@@ -140,6 +156,7 @@ function TertiaryContent({
             year={year}
             month={month}
             onMonthChange={onMonthChange}
+            onRecordDate={canRecord ? handleRecordDate : undefined}
           />
 
           {/* 페르소나 인사이트 */}
@@ -254,6 +271,7 @@ export function TertiaryZoneClient({
             persona={persona}
             readingStats={readingStats}
             isFirstUser={isFirstUser}
+            canRecord={!isGuest}
           />
         </CollapsibleSection>
       </div>
@@ -275,6 +293,7 @@ export function TertiaryZoneClient({
             persona={persona}
             readingStats={readingStats}
             isFirstUser={isFirstUser}
+            canRecord={!isGuest}
           />
         </div>
       </div>

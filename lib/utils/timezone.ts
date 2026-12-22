@@ -64,6 +64,29 @@ export function getKSTYearMonth(): { year: number; month: number } {
   return { year: kst.getUTCFullYear(), month: kst.getUTCMonth() + 1 };
 }
 
+/**
+ * 기록 날짜("YYYY-MM-DD", KST) → 저장할 created_at.
+ *  - 비어 있거나 오늘 → null (호출자는 기존대로 저장 시각을 쓴다)
+ *  - 과거 → 그날 KST 12:00
+ *  - 형식 오류·없는 날짜·미래 → throw
+ */
+export function resolvePastRecordDate(
+  dateKey: string | null | undefined,
+  now: Date = new Date(),
+): Date | null {
+  if (!dateKey) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!m) throw new Error("기록 날짜 형식이 올바르지 않습니다.");
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const noon = new Date(Date.UTC(year, month - 1, day, 12) - KST_OFFSET_MS);
+  if (toKSTDateKey(noon) !== dateKey) throw new Error("존재하지 않는 날짜입니다.");
+
+  const todayKey = toKSTDateKey(now);
+  if (dateKey > todayKey) throw new Error("미래 날짜로는 기록할 수 없습니다.");
+  if (dateKey === todayKey) return null;
+  return noon;
+}
+
 /** (year, month: 1~12)가 현재 KST 월보다 미래인지 */
 export function isFutureKSTMonth(year: number, month: number): boolean {
   const cur = getKSTYearMonth();

@@ -413,7 +413,7 @@ export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
         // 스템프 적용
         let finalBlob = blob;
         try {
-          finalBlob = await addStampToBlob(blob, new Date(note.created_at), includeBranding ? { brandingUrl: "readingtree.app" } : undefined);
+          finalBlob = await addStampToBlob(blob, new Date(note.created_at), includeBranding ? { brandingUrl: "read.habitree.io" } : undefined);
         } catch (stampError) {
           console.error("Stamp application failed, using original image:", stampError);
           // 스탬프 적용 실패 시 원본 사용

@@ -296,7 +296,7 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
                 </div>
             </div>
             <span className="text-[10px] font-semibold text-slate-300 dark:text-slate-600 tracking-wide">
-                readingtree.app
+                read.habitree.io
             </span>
         </div>
     );

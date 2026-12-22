@@ -91,7 +91,7 @@ export async function addStampToImage(
  * Blob 이미지에 타임스탬프 스탬프를 추가
  * @param blob 원본 이미지 Blob
  * @param timestamp 타임스탬프 (기본값: 현재 시간)
- * @param options.brandingUrl 우측 하단에 표시할 브랜딩 URL 텍스트 (예: "readingtree.app")
+ * @param options.brandingUrl 우측 하단에 표시할 브랜딩 URL 텍스트 (예: "read.habitree.io")
  * @returns 스탬프가 추가된 Blob
  */
 export async function addStampToBlob(

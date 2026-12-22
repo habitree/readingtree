@@ -8,7 +8,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
-import { BookOpen, ChevronRight, Loader2, Play } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronRight, Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,7 +85,7 @@ export function RecordStartStep({ selectedBook, prefillTargetSeconds, prefillSta
   const [isPending, startTransition] = useTransition();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { setPendingClientSessionId } = useReadingSessionStore();
-  const { close, selectBook } = useRecordSheetStore();
+  const { close, selectBook, openPast } = useRecordSheetStore();
 
   // 시작 페이지 자동 prefill (selectedBook 변경 시)
   useEffect(() => {
@@ -331,6 +331,17 @@ export function RecordStartStep({ selectedBook, prefillTargetSeconds, prefillSta
           )}
         </Button>
       </div>
+
+      {/* 지난 날짜 기록 진입 (REQ-0024) */}
+      <button
+        type="button"
+        onClick={() => openPast({ book: selectedBook })}
+        disabled={isPending}
+        className="flex w-full items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 hover:underline dark:text-slate-400"
+      >
+        <CalendarDays className="h-3.5 w-3.5" />
+        지난 날짜로 기록하기
+      </button>
     </div>
   );
 }

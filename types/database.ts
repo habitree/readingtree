@@ -1218,6 +1218,7 @@ export type Database = {
           source_label: string | null
           source_type: string | null
           status: string
+          submitted_at: string
           tags: string[] | null
           title: string | null
           type: Database["public"]["Enums"]["note_type"]
@@ -1239,6 +1240,7 @@ export type Database = {
           source_label?: string | null
           source_type?: string | null
           status?: string
+          submitted_at?: string
           tags?: string[] | null
           title?: string | null
           type: Database["public"]["Enums"]["note_type"]
@@ -1260,6 +1262,7 @@ export type Database = {
           source_label?: string | null
           source_type?: string | null
           status?: string
+          submitted_at?: string
           tags?: string[] | null
           title?: string | null
           type?: Database["public"]["Enums"]["note_type"]

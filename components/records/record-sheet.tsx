@@ -7,6 +7,7 @@
  *  - "start"  → 세션 시작
  *  - "end"    → 진행 중 세션 종료
  *  - "detail" → 상세기록 (구절/생각/필사)
+ *  - "past"   → 지난 날짜 기록 (REQ-0024)
  *
  * 컴포넌트는 라우터 역할만. 각 step이 자체 액션 호출.
  * Phase 5에서 모든 진입점이 useRecordSheet().openStart()/openEnd()/openDetail()을 사용.
@@ -27,6 +28,7 @@ import { RecordStartStep } from "./record-start-step";
 import { RecordEndStep } from "./record-end-step";
 import { RecordDetailStep } from "./record-detail-step";
 import { RecordAttachStep } from "./record-attach-step";
+import { RecordPastStep } from "./record-past-step";
 
 export function RecordSheet() {
   const store = useRecordSheet();
@@ -59,7 +61,9 @@ export function RecordSheet() {
         ? "기록 종료"
         : store.mode === "attach"
           ? "기록 상세 추가"
-          : "상세 기록";
+          : store.mode === "past"
+            ? "지난 날짜 기록"
+            : "상세 기록";
 
   const description =
     store.mode === "start"
@@ -68,7 +72,9 @@ export function RecordSheet() {
         ? "끝 페이지와 메모, 사진을 남기고 저장하세요."
         : store.mode === "attach"
           ? "시간만 남긴 기록에도 사진·페이지·메모를 더할 수 있어요. 사진을 더하면 스탬프가 돼요."
-          : "구절·생각·필사를 자유롭게 남길 수 있어요.";
+          : store.mode === "past"
+            ? "놓친 날의 독서를 날짜를 골라 남기세요."
+            : "구절·생각·필사를 자유롭게 남길 수 있어요.";
 
   return (
     <Sheet
@@ -117,7 +123,12 @@ export function RecordSheet() {
             <RecordDetailStep
               sessionId={store.targetSessionId}
               selectedBook={store.selectedBook}
+              prefillDate={store.prefillDate}
             />
+          )}
+
+          {store.mode === "past" && (
+            <RecordPastStep selectedBook={store.selectedBook} prefillDate={store.prefillDate} />
           )}
 
           {store.mode === "attach" && store.targetLogId && (

@@ -116,6 +116,22 @@ export interface EndSessionInput {
 }
 
 /**
+ * 지난 날짜 기록 입력 — savePastReadingSession 전용 (REQ-0024)
+ * 타이머 없이 완료 상태로 바로 저장. 포인트·스트릭 없음.
+ */
+export interface PastSessionInput {
+  /** KST "YYYY-MM-DD". 오늘 이전만 허용 */
+  record_date: string;
+  user_book_id?: string;
+  start_page: number;
+  end_page: number;
+  /** 읽은 시간(분). 0 허용 */
+  duration_minutes: number;
+  memo?: string;
+  is_public?: boolean;
+}
+
+/**
  * 스탬프 사후 첨부 입력 — attachStampToLog 전용
  * 기존 reading_log 에 사진/페이지를 추가해 스탬프로 승격.
  * - image_urls (≤5): 첫 장 = 대표. DB 트리거가 image_url 자동 동기화.

@@ -284,7 +284,7 @@ export async function GET(
           </span>
           <span style={{ color: "rgba(232,199,126,0.4)" }}>·</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: M.goldSoft, letterSpacing: "0.04em" }}>
-            readingtree.app
+            read.habitree.io
           </span>
         </div>
       </div>
