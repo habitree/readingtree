@@ -3,7 +3,7 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { getKSTToday } from "@/lib/utils/timezone";
+import { getKSTToday, resolvePastRecordDate } from "@/lib/utils/timezone";
 import type {
   CreateNoteInput,
   UpdateNoteInput,
@@ -238,6 +238,9 @@ export async function createNote(data: CreateNoteInput, user?: User | null) {
     imageUrl = publicUrl;
   }
 
+  // 지난 날짜 기록이면 그날 12:00 KST 로 저장 (미래·잘못된 날짜는 throw)
+  const pastCreatedAt = resolvePastRecordDate(data.record_date ?? "");
+
   // 기록 생성
   const { data: note, error } = await supabase
     .from("notes")
@@ -255,6 +258,7 @@ export async function createNote(data: CreateNoteInput, user?: User | null) {
       source_type: data.source_type || null,
       source_label: data.source_label || null,
       status: data.status || "published",
+      ...(pastCreatedAt ? { created_at: pastCreatedAt.toISOString() } : {}),
     })
     .select()
     .single();
@@ -264,8 +268,9 @@ export async function createNote(data: CreateNoteInput, user?: User | null) {
   }
 
   // 포인트 적립 (완전히 독립적으로 처리 - 실패해도 노트 생성에 영향 없음)
+  // 지난 날짜 기록은 포인트·스트릭 미적립 (REQ-0024)
   let pointsEarned = 0;
-  try {
+  if (!pastCreatedAt) try {
     let pointActionType: PointActionType = "note_create";
     if (noteType === "quote") pointActionType = "note_quote";
     else if (noteType === "memo") pointActionType = "note_memo";

@@ -305,11 +305,11 @@ export const MonthlyBookCalendar = memo(function MonthlyBookCalendar({
 
         {/* 선택된 날짜 상세 - Glassmorphism */}
         <AnimatePresence mode="wait">
-          {selectedDayInfo && (onRecordDate || selectedDayInfo.books.length > 0 || (selectedDayInfo.noteTypes && selectedDayInfo.noteTypes.total > 0)) && (
+          {selectedDate && (onRecordDate || (selectedDayInfo && (selectedDayInfo.books.length > 0 || (selectedDayInfo.noteTypes && selectedDayInfo.noteTypes.total > 0)))) && (
             <SelectedDateDetail
-              date={selectedDate!}
-              books={selectedDayInfo.books}
-              noteTypes={selectedDayInfo.noteTypes}
+              date={selectedDate}
+              books={selectedDayInfo?.books ?? []}
+              noteTypes={selectedDayInfo?.noteTypes ?? null}
               onClose={() => setSelectedDate(null)}
               onRecord={onRecordDate ? () => onRecordDate(selectedDate!) : undefined}
             />

@@ -32,6 +32,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useAutoDraft } from "@/hooks/use-auto-draft";
 import { DraftRestoreBanner } from "@/components/ui/draft-restore-banner";
 import { useAuth } from "@/hooks/use-auth";
+import { toKSTDateKey } from "@/lib/utils/timezone";
 
 // 스키마: 모든 값은 선택이지만 완전히 빈값은 불가
 const noteFormSchema = z.object({
@@ -82,6 +83,8 @@ export function NoteFormNew({ bookId }: NoteFormNewProps) {
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [sourceType, setSourceType] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
+  const todayKey = toKSTDateKey(new Date());
+  const [recordDate, setRecordDate] = useState(todayKey);
   const transcriptionInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -181,6 +184,7 @@ export function NoteFormNew({ bookId }: NoteFormNewProps) {
       isPublic: data.isPublic,
       sourceType: !bookId && sourceType ? sourceType : undefined,
       sourceLabel: !bookId && sourceLabel.trim() ? sourceLabel.trim() : undefined,
+      recordDate: recordDate !== todayKey ? recordDate : undefined,
     });
   };
 
@@ -451,6 +455,22 @@ export function NoteFormNew({ bookId }: NoteFormNewProps) {
             />
           </div>
         )}
+
+        {/* 기록 날짜 (기본 오늘, 지난 날짜 선택 가능 · REQ-0024) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="recordDate" className="text-sm font-medium">기록 날짜</Label>
+          <Input
+            id="recordDate"
+            type="date"
+            value={recordDate}
+            max={todayKey}
+            onChange={(e) => setRecordDate(e.target.value || todayKey)}
+            className="h-9 w-44"
+          />
+          {recordDate !== todayKey && (
+            <span className="text-xs text-muted-foreground">지난 날짜로 저장돼요 (포인트·연속 기록 제외)</span>
+          )}
+        </div>
 
         {/* ── 추가 옵션 (태그 + 공개설정) ── */}
         <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
