@@ -1800,7 +1800,7 @@ export const en: Dictionary = {
     readingNote: "Reading note",
     viewNote: "View this note",
     readingNoteTitle: "{title} - A passage that stayed with me",
-    brandingFooter: "readingtree.app",
+    brandingFooter: "read.habitree.io",
     includeBranding: "Include branding",
     createYourOwn: "Create your own card",
     createYourOwnDesc: "Create beautiful reading cards from your own notes",

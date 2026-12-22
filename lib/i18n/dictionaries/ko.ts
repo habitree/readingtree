@@ -1804,7 +1804,7 @@ export const ko = {
     readingNote: "독서 기록",
     viewNote: "이 기록 보기",
     readingNoteTitle: "{title} - 마음에 남은 문장",
-    brandingFooter: "readingtree.app",
+    brandingFooter: "read.habitree.io",
     includeBranding: "브랜딩 포함",
     createYourOwn: "나도 문장 카드 만들기",
     createYourOwnDesc: "나만의 독서 기록을 예쁜 카드로 만들어보세요",
