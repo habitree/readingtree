@@ -1039,6 +1039,7 @@ export const en: Dictionary = {
     quickTranscriptionDesc: 'Capture pages',
     quickSearchDesc: 'Browse garden',
     todayLabel: 'Today',
+    recordThisDate: 'Add record',
     continueLabel: 'Continue',
     lastReadBook: 'Last read',
     addFirstBookTitle: 'What would you like to read?',

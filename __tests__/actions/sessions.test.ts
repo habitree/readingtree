@@ -59,7 +59,9 @@ import {
   cancelActiveSession,
   addNoteToSession,
   setSessionPaused,
+  savePastReadingSession,
 } from "@/app/actions/sessions";
+import { updateBookProgress } from "@/app/actions/books/progress";
 
 // 테스트에서 호출 검증할 때 사용
 const earnPoints = mockEarnPoints;
@@ -411,5 +413,94 @@ describe("일시정지 (REQ-0013) — 쉰 시간은 독서시간에서 제외", 
       error: null,
     });
     await expect(setSessionPaused(VALID_UUID_SESSION, true)).rejects.toThrow("진행 중인 기록이 아닙니다");
+  });
+});
+
+// KST 기준 n일 전 "YYYY-MM-DD"
+const kstDateKey = (daysAgo: number) =>
+  new Date(Date.now() + 9 * 3600 * 1000 - daysAgo * 86400 * 1000).toISOString().slice(0, 10);
+
+describe("지난 날짜 기록 (REQ-0024)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    RESET_AUTH();
+  });
+
+  it("savePastReadingSession: 그날 KST 정오로 완료 저장, 포인트 없음", async () => {
+    const day = kstDateKey(3);
+    // 책 소유 확인 → 진행률 조회
+    mockSupabase._chain.maybeSingle
+      .mockResolvedValueOnce({ data: { id: VALID_UUID_USER_BOOK }, error: null })
+      .mockResolvedValueOnce({ data: { current_page: 10 }, error: null });
+    mockSupabase._chain.single.mockResolvedValueOnce({ data: { id: "log-past" }, error: null });
+
+    const result = await savePastReadingSession({
+      record_date: day,
+      user_book_id: VALID_UUID_USER_BOOK,
+      start_page: 12,
+      end_page: 48,
+      duration_minutes: 40,
+    });
+
+    expect(result.sessionId).toBe("log-past");
+    const row = mockSupabase._chain.insert.mock.calls[0][0];
+    expect(row.created_at).toBe(new Date(`${day}T12:00:00+09:00`).toISOString());
+    expect(row.ended_at).toBe(row.created_at);
+    expect(row.started_at).toBe(new Date(`${day}T11:20:00+09:00`).toISOString());
+    expect(row.status).toBe("completed");
+    expect(row.reading_duration_seconds).toBe(2400);
+    expect(earnPoints).not.toHaveBeenCalled();
+    expect(updateBookProgress).toHaveBeenCalledWith(VALID_UUID_USER_BOOK, 48, expect.anything());
+  });
+
+  it("savePastReadingSession: 끝 페이지가 현재 진행보다 작으면 진행률을 되돌리지 않음", async () => {
+    mockSupabase._chain.maybeSingle
+      .mockResolvedValueOnce({ data: { id: VALID_UUID_USER_BOOK }, error: null })
+      .mockResolvedValueOnce({ data: { current_page: 200 }, error: null });
+    mockSupabase._chain.single.mockResolvedValueOnce({ data: { id: "log-past" }, error: null });
+
+    await savePastReadingSession({
+      record_date: kstDateKey(1),
+      user_book_id: VALID_UUID_USER_BOOK,
+      start_page: 10,
+      end_page: 30,
+      duration_minutes: 0,
+    });
+    expect(updateBookProgress).not.toHaveBeenCalled();
+  });
+
+  it("savePastReadingSession: 미래·오늘·역순 페이지 거부 (INSERT 없음)", async () => {
+    const base = { user_book_id: VALID_UUID_USER_BOOK, start_page: 0, end_page: 10, duration_minutes: 10 };
+    await expect(savePastReadingSession({ ...base, record_date: kstDateKey(-1) })).rejects.toThrow("미래 날짜");
+    await expect(savePastReadingSession({ ...base, record_date: kstDateKey(0) })).rejects.toThrow("기록 시작");
+    await expect(
+      savePastReadingSession({ ...base, record_date: kstDateKey(1), start_page: 20, end_page: 10 }),
+    ).rejects.toThrow("끝 페이지");
+    expect(mockSupabase._chain.insert).not.toHaveBeenCalled();
+  });
+
+  it("addNoteToSession: 자유 상세에 과거 날짜 → created_at 지정", async () => {
+    const day = kstDateKey(5);
+    mockSupabase._chain.single.mockResolvedValueOnce({ data: { id: "note-past" }, error: null });
+
+    await addNoteToSession(null, { detail_kind: "memo", memo_content: "지난 메모", record_date: day });
+
+    const row = mockSupabase._chain.insert.mock.calls[0][0];
+    expect(row.created_at).toBe(new Date(`${day}T12:00:00+09:00`).toISOString());
+  });
+
+  it("addNoteToSession: 날짜 미지정·오늘이면 created_at 을 넣지 않음 (기존 동작)", async () => {
+    mockSupabase._chain.single.mockResolvedValue({ data: { id: "note-1" }, error: null });
+    await addNoteToSession(null, { detail_kind: "memo", memo_content: "a" });
+    await addNoteToSession(null, { detail_kind: "memo", memo_content: "b", record_date: kstDateKey(0) });
+    for (const call of mockSupabase._chain.insert.mock.calls) {
+      expect(call[0]).not.toHaveProperty("created_at");
+    }
+  });
+
+  it("addNoteToSession: 세션 연결 상세에 과거 날짜는 거부", async () => {
+    await expect(
+      addNoteToSession(VALID_UUID_SESSION, { detail_kind: "quote", quote_content: "q", record_date: kstDateKey(2) }),
+    ).rejects.toThrow("날짜를 바꿀 수 없습니다");
   });
 });

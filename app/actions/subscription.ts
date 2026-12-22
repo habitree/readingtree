@@ -73,8 +73,9 @@ async function getTableCount(
         .from("notes")
         .select("id", { count: "exact", head: true })
         .eq("user_id", userId)
-        .gte("created_at", `${monthStart}T00:00:00+09:00`)
-        .lte("created_at", `${monthEnd}T23:59:59+09:00`);
+        // created_at 은 기록 날짜(과거 일자 지정 가능) — 한도는 실제 작성 시각으로 센다
+        .gte("submitted_at", `${monthStart}T00:00:00+09:00`)
+        .lte("submitted_at", `${monthEnd}T23:59:59+09:00`);
       return count || 0;
     }
     case "bookshelf_create": {

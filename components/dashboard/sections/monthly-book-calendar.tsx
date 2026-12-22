@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, BookOpen, Calendar, Sparkles, X, PenTool } from "lucide-react";
+import { ChevronLeft, ChevronRight, BookOpen, Calendar, Sparkles, X, PenTool, Plus } from "lucide-react";
 import Link from "next/link";
 import type { DailyBookActivity } from "@/app/actions/stats";
 import { useTranslation } from "@/lib/i18n";
@@ -15,6 +15,8 @@ interface MonthlyBookCalendarProps {
   year: number;
   month: number;
   onMonthChange?: (year: number, month: number) => void;
+  /** 지정 시 선택한 날짜 상세에 "이 날짜로 기록" 버튼 (빈 날짜도 상세 표시 · REQ-0024) */
+  onRecordDate?: (date: string) => void;
   className?: string;
 }
 
@@ -40,6 +42,7 @@ export const MonthlyBookCalendar = memo(function MonthlyBookCalendar({
   year,
   month,
   onMonthChange,
+  onRecordDate,
   className,
 }: MonthlyBookCalendarProps) {
   const { t } = useTranslation();
@@ -302,12 +305,13 @@ export const MonthlyBookCalendar = memo(function MonthlyBookCalendar({
 
         {/* 선택된 날짜 상세 - Glassmorphism */}
         <AnimatePresence mode="wait">
-          {selectedDayInfo && (selectedDayInfo.books.length > 0 || (selectedDayInfo.noteTypes && selectedDayInfo.noteTypes.total > 0)) && (
+          {selectedDayInfo && (onRecordDate || selectedDayInfo.books.length > 0 || (selectedDayInfo.noteTypes && selectedDayInfo.noteTypes.total > 0)) && (
             <SelectedDateDetail
               date={selectedDate!}
               books={selectedDayInfo.books}
               noteTypes={selectedDayInfo.noteTypes}
               onClose={() => setSelectedDate(null)}
+              onRecord={onRecordDate ? () => onRecordDate(selectedDate!) : undefined}
             />
           )}
         </AnimatePresence>
@@ -613,9 +617,10 @@ interface SelectedDateDetailProps {
   books: DailyBookActivity["books"];
   noteTypes: DailyBookActivity["noteTypes"] | null;
   onClose: () => void;
+  onRecord?: () => void;
 }
 
-function SelectedDateDetail({ date, books, noteTypes, onClose }: SelectedDateDetailProps) {
+function SelectedDateDetail({ date, books, noteTypes, onClose, onRecord }: SelectedDateDetailProps) {
   const { t } = useTranslation();
   const formattedDate = date ? date.split("-").slice(1).map(n => parseInt(n)).join("/") : "";
 
@@ -640,12 +645,24 @@ function SelectedDateDetail({ date, books, noteTypes, onClose }: SelectedDateDet
               {books.length}{t("books.volumeUnit")}
             </span>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-          >
-            <X className="w-4 h-4 text-slate-400" />
-          </button>
+          <div className="flex items-center gap-1">
+            {onRecord && (
+              <button
+                type="button"
+                onClick={onRecord}
+                className="flex items-center gap-0.5 rounded-full bg-forest-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-forest-700 transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+                {t("dashboard.recordThisDate")}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            >
+              <X className="w-4 h-4 text-slate-400" />
+            </button>
+          </div>
         </div>
 
         {/* 기록 타입 요약 */}

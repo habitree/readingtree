@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { smartCompressImage } from "@/lib/utils/image";
+import { toKSTDateKey } from "@/lib/utils/timezone";
 import { addNoteToSession } from "@/app/actions/sessions";
 import { useRecordSheetStore, type RecordSheetBook } from "@/hooks/use-record-sheet";
 import { useStampShareStore } from "@/hooks/use-stamp-share";
@@ -34,9 +35,13 @@ const KINDS: { value: DetailKind; label: string; description: string }[] = [
 interface Props {
   sessionId: string | null;
   selectedBook: RecordSheetBook | null;
+  /** 자유 상세의 기록 날짜 prefill (REQ-0024). 없으면 오늘 */
+  prefillDate?: string | null;
 }
 
-export function RecordDetailStep({ sessionId, selectedBook }: Props) {
+export function RecordDetailStep({ sessionId, selectedBook, prefillDate }: Props) {
+  const todayKey = toKSTDateKey(new Date());
+  const [recordDate, setRecordDate] = useState<string>(prefillDate ?? todayKey);
   const [kind, setKind] = useState<DetailKind>("quote");
   const [quoteContent, setQuoteContent] = useState("");
   const [memoContent, setMemoContent] = useState("");
@@ -138,6 +143,8 @@ export function RecordDetailStep({ sessionId, selectedBook }: Props) {
           page_number: pageNumber.trim() || undefined,
           image_url: kind === "transcription" ? scannedImageUrl : undefined,
           is_public: true,
+          // 세션 연결 상세는 세션 날짜를 따른다 — 자유 상세만 날짜 지정
+          record_date: !sessionId && recordDate !== todayKey ? recordDate : undefined,
         });
         const linkedSessionId = sessionId;
         toast.success(sessionId ? "상세 기록 연결됨" : "상세 기록 저장됨", {
@@ -173,6 +180,27 @@ export function RecordDetailStep({ sessionId, selectedBook }: Props) {
       ) : (
         <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
           {sessionId ? "방금 종료한 기록과 연결됩니다." : "자유 상세 기록입니다 (책과 무관)."}
+        </div>
+      )}
+
+      {/* 기록 날짜 (자유 상세만, 기본 오늘 · REQ-0024) */}
+      {!sessionId && (
+        <div className="space-y-2">
+          <Label htmlFor="record-detail-date" className="text-sm font-medium">
+            기록 날짜
+          </Label>
+          <Input
+            id="record-detail-date"
+            type="date"
+            value={recordDate}
+            max={todayKey}
+            onChange={(e) => setRecordDate(e.target.value || todayKey)}
+            disabled={isPending}
+            className="h-10 w-full sm:w-48"
+          />
+          {recordDate !== todayKey && (
+            <p className="text-xs text-slate-400">지난 날짜로 저장돼요. 달력·통계에 이 날짜로 표시됩니다.</p>
+          )}
         </div>
       )}
 

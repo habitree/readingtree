@@ -8,6 +8,7 @@
  *  - "end"    → 세션 종료 (끝 페이지·메모·북마크·사진들)
  *  - "detail" → 상세기록 (구절·생각·필사) — 세션 옵셔널 (D3)
  *  - "attach" → 기존 기록에 사진/페이지/메모 사후 첨부 → 스탬프 승격 (기록 기획 12)
+ *  - "past"   → 지난 날짜 기록 (타이머 없이 완료 저장, REQ-0024)
  *
  * Phase 4 ActiveSessionIndicator가 openEnd()를 호출.
  * Phase 5에서 모든 진입점이 본 훅을 사용하도록 통합.
@@ -28,7 +29,7 @@ export interface RecordSheetBook {
   totalPages: number | null;
 }
 
-export type RecordSheetMode = "start" | "end" | "detail" | "attach";
+export type RecordSheetMode = "start" | "end" | "detail" | "attach" | "past";
 
 interface RecordSheetState {
   isOpen: boolean;
@@ -43,10 +44,14 @@ interface RecordSheetState {
   prefillStartPage: number | null;
   /** end / attach step의 prefill */
   prefillEndPage: number | null;
+  /** past / detail step의 기록 날짜 prefill (KST "YYYY-MM-DD") */
+  prefillDate: string | null;
 
   openStart: (options?: { book?: RecordSheetBook | null; targetSeconds?: number; startPage?: number }) => void;
   openEnd: (sessionId: string, options?: { book?: RecordSheetBook | null; endPage?: number }) => void;
-  openDetail: (sessionId?: string | null, options?: { book?: RecordSheetBook | null }) => void;
+  openDetail: (sessionId?: string | null, options?: { book?: RecordSheetBook | null; date?: string }) => void;
+  /** 지난 날짜 기록 (date 미지정 시 폼에서 선택) */
+  openPast: (options?: { book?: RecordSheetBook | null; date?: string }) => void;
   /** 기존 reading_log 에 사진/페이지/메모를 사후 첨부 (스탬프 승격) */
   openAttach: (
     logId: string,
@@ -66,6 +71,7 @@ export const useRecordSheetStore = create<RecordSheetState>((set) => ({
   prefillTargetSeconds: null,
   prefillStartPage: null,
   prefillEndPage: null,
+  prefillDate: null,
 
   openStart: (options) =>
     set({
@@ -77,6 +83,7 @@ export const useRecordSheetStore = create<RecordSheetState>((set) => ({
       prefillTargetSeconds: options?.targetSeconds ?? null,
       prefillStartPage: options?.startPage ?? null,
       prefillEndPage: null,
+      prefillDate: null,
     }),
   openEnd: (sessionId, options) =>
     set({
@@ -94,6 +101,18 @@ export const useRecordSheetStore = create<RecordSheetState>((set) => ({
       targetSessionId: sessionId ?? null,
       targetLogId: null,
       selectedBook: options?.book ?? null,
+      prefillDate: options?.date ?? null,
+    }),
+  openPast: (options) =>
+    set({
+      isOpen: true,
+      mode: "past",
+      targetSessionId: null,
+      targetLogId: null,
+      selectedBook: options?.book ?? null,
+      prefillStartPage: null,
+      prefillEndPage: null,
+      prefillDate: options?.date ?? null,
     }),
   openAttach: (logId, options) =>
     set({
@@ -117,12 +136,13 @@ export const useRecordSheetStore = create<RecordSheetState>((set) => ({
       prefillTargetSeconds: null,
       prefillStartPage: null,
       prefillEndPage: null,
+      prefillDate: null,
     }),
 }));
 
 /**
  * RecordSheet 진입 훅.
- *  - start 모드 + 책 미지정 시: 최근 책 자동 prefill.
+ *  - start·past 모드 + 책 미지정 시: 최근 책 자동 prefill.
  *  - end 모드 진입 시: 진행 중 세션 정보로 책 자동 prefill (이미 된 경우 skip).
  */
 export function useRecordSheet() {
@@ -130,9 +150,9 @@ export function useRecordSheet() {
   const store = useRecordSheetStore();
   const { session: activeSession } = useReadingSession();
 
-  // start 모드 + 책 없음 → 최근 책 자동 prefill
+  // start·past 모드 + 책 없음 → 최근 책 자동 prefill
   useEffect(() => {
-    if (!store.isOpen || store.mode !== "start" || !user || store.selectedBook) return;
+    if (!store.isOpen || (store.mode !== "start" && store.mode !== "past") || !user || store.selectedBook) return;
 
     let cancelled = false;
     getContinueReadingBooks(undefined, 1)

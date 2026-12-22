@@ -55,6 +55,8 @@ export interface AddDetailInput {
   tags?: string[];
   is_public?: boolean;
   related_user_book_ids?: string[];
+  /** 지난 날짜로 남길 때 KST "YYYY-MM-DD" (REQ-0024). 자유 상세(세션 미연결)만 허용 */
+  record_date?: string;
 }
 
 export interface NoteWithBook extends Note {

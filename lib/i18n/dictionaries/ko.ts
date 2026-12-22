@@ -1039,6 +1039,7 @@ export const ko = {
     quickTranscriptionDesc: '페이지 담기',
     quickSearchDesc: '정원 둘러보기',
     todayLabel: '오늘',
+    recordThisDate: '이 날짜로 기록',
     continueLabel: '이어서',
     lastReadBook: '지난번에 읽던 책',
     addFirstBookTitle: '어떤 책을 읽어볼까요?',

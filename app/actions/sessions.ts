@@ -23,6 +23,7 @@ import type {
   ReadingLogActive,
   StartSessionInput,
   EndSessionInput,
+  PastSessionInput,
 } from "@/types/progress";
 import type { AddDetailInput } from "@/types/note";
 import { earnPoints } from "@/lib/points/server";
@@ -30,6 +31,7 @@ import { updateBookProgress } from "./books/progress";
 import { getLastEndPage } from "./progress";
 import { recordRecordEvent } from "./tracking/records";
 import { computeActiveSeconds } from "@/lib/utils/session-time";
+import { resolvePastRecordDate } from "@/lib/utils/timezone";
 
 const MEMO_MAX = 200;
 const BOOKMARK_TEXT_MAX = 200;
@@ -687,6 +689,12 @@ export async function addNoteToSession(
   const currentUser = await resolveUser(user);
   const supabase = await createServerSupabaseClient();
 
+  // 지난 날짜(REQ-0024): 자유 상세만. 세션에 붙는 상세는 세션 날짜를 따른다
+  const pastCreatedAt = resolvePastRecordDate(input.record_date);
+  if (pastCreatedAt && sessionId) {
+    throw new Error("세션에 연결된 상세 기록은 날짜를 바꿀 수 없습니다.");
+  }
+
   // 세션 ID 검증 + 소유 확인
   let bookIdForNote: string | null = null;
   let userBookIdForNote: string | null = null;
@@ -739,6 +747,7 @@ export async function addNoteToSession(
       tags: input.tags ?? null,
       related_user_book_ids: input.related_user_book_ids ?? null,
       status: "published",
+      ...(pastCreatedAt ? { created_at: pastCreatedAt.toISOString() } : {}),
     })
     .select("id")
     .single();
@@ -748,6 +757,7 @@ export async function addNoteToSession(
   }
 
   revalidatePath("/notes");
+  if (pastCreatedAt) revalidatePath("/");
   if (userBookIdForNote) revalidatePath(`/books/${userBookIdForNote}`);
 
   // Phase 7 텔레메트리 (무음 실패)
@@ -766,6 +776,93 @@ export async function addNoteToSession(
 
   // D4: 본 액션에서는 별도 포인트 적립 없음
   return { noteId: note.id, pointsEarned: 0 };
+}
+
+// =============================================================================
+// savePastReadingSession — 지난 날짜 기록 (REQ-0024)
+// =============================================================================
+
+/**
+ * 타이머 없이 지난 날짜의 독서 기록을 완료 상태로 바로 저장.
+ *  - created_at·ended_at = 그날 KST 12:00, started_at = 그 시각 − 읽은 시간
+ *  - 포인트·스트릭 없음 (몰아서 기록해 보상 받는 것을 막기 위해 — 오늘 기록만 보상)
+ *  - 책 진행률은 끝 페이지가 현재보다 클 때만 올린다 (과거 기록이 진행률을 되돌리지 않게)
+ */
+export async function savePastReadingSession(
+  input: PastSessionInput,
+  user?: User | null,
+): Promise<{ sessionId: string }> {
+  const currentUser = await resolveUser(user);
+  const supabase = await createServerSupabaseClient();
+
+  const recordedAt = resolvePastRecordDate(input.record_date);
+  if (!recordedAt) {
+    throw new Error("오늘 기록은 기록 시작으로 남겨주세요.");
+  }
+  if (!Number.isInteger(input.start_page) || !Number.isInteger(input.end_page)) {
+    throw new Error("페이지는 정수로 입력해주세요.");
+  }
+  if (input.start_page < 0 || input.end_page < input.start_page) {
+    throw new Error("끝 페이지는 시작 페이지보다 작을 수 없습니다.");
+  }
+  if (
+    !Number.isFinite(input.duration_minutes) ||
+    input.duration_minutes < 0 ||
+    input.duration_minutes > 24 * 60
+  ) {
+    throw new Error("읽은 시간은 0~1440분 사이로 입력해주세요.");
+  }
+  if (input.memo && input.memo.length > MEMO_MAX) {
+    throw new Error(`메모는 ${MEMO_MAX}자 이하여야 합니다.`);
+  }
+
+  const userBookId = await resolveUserBookId(currentUser.id, input.user_book_id);
+  const durationSeconds = Math.floor(input.duration_minutes) * 60;
+  const startedAt = new Date(recordedAt.getTime() - durationSeconds * 1000);
+
+  const { data: log, error } = await supabase
+    .from("reading_logs")
+    .insert({
+      user_id: currentUser.id,
+      user_book_id: userBookId,
+      page_number: input.end_page,
+      start_page: input.start_page,
+      end_page: input.end_page,
+      memo: input.memo?.trim() || null,
+      is_public: input.is_public ?? true,
+      started_at: startedAt.toISOString(),
+      ended_at: recordedAt.toISOString(),
+      created_at: recordedAt.toISOString(),
+      reading_duration_seconds: durationSeconds,
+      status: "completed",
+    })
+    .select("id")
+    .single();
+
+  if (error || !log) {
+    throw new Error(sanitizeErrorMessage(error || new Error("지난 기록 저장에 실패했습니다.")));
+  }
+
+  // 진행률: 앞으로 나아간 경우만 (실패해도 기록은 성공)
+  try {
+    const { data: ub } = await supabase
+      .from("user_books")
+      .select("current_page")
+      .eq("id", userBookId)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if (ub && input.end_page > (ub.current_page ?? 0)) {
+      await updateBookProgress(userBookId, input.end_page, currentUser);
+    }
+  } catch (err) {
+    console.error("[savePastReadingSession] updateBookProgress 실패:", sanitizeErrorForLogging(err));
+  }
+
+  revalidatePath("/");
+  revalidatePath("/notes");
+  revalidatePath(`/books/${userBookId}`);
+
+  return { sessionId: log.id };
 }
 
 // =============================================================================
