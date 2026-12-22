@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { CalendarDays, BookOpen, PenLine, Sparkles } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
@@ -192,6 +192,36 @@ export function TertiaryZoneClient({
   const [cachedData, setCachedData] = useState<Record<string, Record<string, DailyBookActivity>>>({
     [`${initialYear}-${initialMonth}`]: initialActivities,
   });
+
+  // 기록 저장 후 서버가 새 데이터를 내려주면(revalidatePath) 달력에 바로 반영.
+  // 다른 달 캐시는 낡았으므로 비운다.
+  const [prevInitialActivities, setPrevInitialActivities] = useState(initialActivities);
+  if (initialActivities !== prevInitialActivities) {
+    setPrevInitialActivities(initialActivities);
+    setCachedData({ [`${initialYear}-${initialMonth}`]: initialActivities });
+    if (year === initialYear && month === initialMonth) {
+      setActivities(initialActivities);
+    }
+  }
+
+  // 다른 달을 보고 있는 중에 갱신되면(지난달 날짜로 기록 등) 그 달을 다시 조회
+  const seenInitialRef = useRef(initialActivities);
+  useEffect(() => {
+    if (seenInitialRef.current === initialActivities) return;
+    seenInitialRef.current = initialActivities;
+    if (isGuest || isFirstUser || (year === initialYear && month === initialMonth)) return;
+    let cancelled = false;
+    getMonthlyBookActivities(null, year, month)
+      .then((fresh) => {
+        if (cancelled) return;
+        setActivities(fresh);
+        setCachedData((prev) => ({ ...prev, [`${year}-${month}`]: fresh }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initialActivities, year, month, initialYear, initialMonth, isGuest, isFirstUser]);
 
   const handleMonthChange = useCallback(async (newYear: number, newMonth: number) => {
     const cacheKey = `${newYear}-${newMonth}`;
