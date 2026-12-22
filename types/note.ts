@@ -100,6 +100,8 @@ export interface CreateNoteInput {
   source_label?: string;
   reading_duration_seconds?: number;
   status?: NoteStatus;
+  /** YYYY-MM-DD(KST). 오늘이 아니면 그날로 기록, 포인트·스트릭 미적립 (REQ-0024) */
+  record_date?: string;
 }
 
 export interface UpdateNoteInput {

@@ -21,6 +21,8 @@ export interface NoteFormData {
   sourceType?: string;
   sourceLabel?: string;
   readingDurationSeconds?: number;
+  /** YYYY-MM-DD(KST), 오늘이면 생략 */
+  recordDate?: string;
 }
 
 /**
@@ -306,6 +308,7 @@ export function useNoteForm(options: UseNoteFormOptions): UseNoteFormReturn {
         source_type: data.sourceType as any || undefined,
         source_label: data.sourceLabel?.trim() || undefined,
         reading_duration_seconds: data.readingDurationSeconds,
+        record_date: data.recordDate,
       };
 
       // 다중 이미지 업로드 시 각 이미지별로 기록 생성
