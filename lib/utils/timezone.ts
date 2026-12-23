@@ -58,6 +58,12 @@ export function kstHour(date: Date): number {
   return new Date(date.getTime() + KST_OFFSET_MS).getUTCHours();
 }
 
+/** UTC Date를 KST 기준 "YYYY.MM.DD HH:mm"으로 변환 (공유 카드·사진 스탬프 표시용) */
+export function formatKSTDateTime(date: Date): string {
+  const iso = new Date(date.getTime() + KST_OFFSET_MS).toISOString();
+  return `${iso.slice(0, 10).replace(/-/g, ".")} ${iso.slice(11, 16)}`;
+}
+
 /** KST 기준 현재 연/월(month: 1~12) */
 export function getKSTYearMonth(): { year: number; month: number } {
   const kst = new Date(Date.now() + KST_OFFSET_MS);

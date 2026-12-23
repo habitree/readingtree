@@ -24,7 +24,6 @@ import {
   isNativeShareAvailable,
   shareViaKakao,
   shareViaNative,
-  shareViaX,
   type ShareContext,
 } from "@/lib/share/share-channels";
 import { recordShareEvent } from "@/app/actions/tracking";
@@ -57,7 +56,7 @@ export function CompletionCelebrationCard({
   const [kakaoShared, setKakaoShared] = useState(false);
   const [kakaoAvailable, setKakaoAvailable] = useState(false);
   const [nativeAvailable, setNativeAvailable] = useState(false);
-  const [busy, setBusy] = useState<"link" | "kakao" | "x" | "native" | null>(null);
+  const [busy, setBusy] = useState<"link" | "kakao" | "native" | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -117,17 +116,6 @@ export function CompletionCelebrationCard({
           description: "잠시 후 다시 시도해주세요.",
         });
       }
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleX = () => {
-    if (!baseUrl) return;
-    setBusy("x");
-    try {
-      shareViaX({ baseUrl, context, referrerUserId: user?.id });
-      recordShareEvent("completion", userBookId, "x").catch(() => null);
     } finally {
       setBusy(null);
     }
@@ -208,7 +196,7 @@ export function CompletionCelebrationCard({
         <div
           className={cn(
             "grid gap-2",
-            kakaoAvailable ? "grid-cols-3" : "grid-cols-2",
+            kakaoAvailable ? "grid-cols-2" : "grid-cols-1",
           )}
         >
           <Button
@@ -246,21 +234,6 @@ export function CompletionCelebrationCard({
               <span className="text-xs">{kakaoShared ? "열림" : "카카오"}</span>
             </Button>
           )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-10 gap-1.5"
-            onClick={handleX}
-            disabled={busy !== null}
-          >
-            {busy === "x" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <XIcon />
-            )}
-            <span className="text-xs">X</span>
-          </Button>
         </div>
 
         {nativeAvailable && !kakaoAvailable && (
@@ -332,23 +305,6 @@ function KakaoIcon() {
     >
       <path
         d="M9 0C4.03 0 0 3.27 0 7.3c0 2.55 1.7 4.8 4.25 6.05L3.5 17.5l4.5-2.45c.5.05 1 .1 1.5.1 4.97 0 9-3.27 9-7.3S13.97 0 9 0z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M18.244 2H21.552L14.325 10.26L22.828 21.5H16.17L10.955 14.692L4.984 21.5H1.676L9.406 12.667L1.252 2H8.084L12.793 8.228L18.244 2ZM17.083 19.522H18.916L7.084 3.87H5.116L17.083 19.522Z"
         fill="currentColor"
       />
     </svg>

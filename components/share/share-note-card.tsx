@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getImageUrl, getProxiedImageUrl, isValidImageUrl } from "@/lib/utils/image";
 import { parseNoteContentFields, getNoteTypeLabel } from "@/lib/utils/note";
+import { formatKSTDateTime } from "@/lib/utils/timezone";
 import type { NoteWithBook } from "@/types/note";
 import { Quote, BookOpen, Calendar, ChevronDown, ChevronUp, Trees, TrendingUp, Sparkles, Link2, ImageOff, Youtube, Instagram, Globe, FileText as FileTextIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -227,30 +228,6 @@ function CollapsibleAiSection({
 }
 
 /**
- * 날짜를 YYYY.MM.DD 형식으로 변환
- */
-const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}.${m}.${d}`;
-};
-
-/**
- * 날짜와 시간을 YYYY.MM.DD HH:mm 형식으로 변환
- */
-const formatDateTime = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    const hh = String(date.getHours()).padStart(2, '0');
-    const mm = String(date.getMinutes()).padStart(2, '0');
-    return `${y}.${m}.${d} ${hh}:${mm}`;
-};
-
-/**
  * 사용자 피드백 가이드 기반 고도화된 독서 기록 카드
  * - [v4.0] 모든 케이스(이미지 유/무)에 대해 '좌우 분할' 단일 레이아웃 적용
  * - 표준 너비: max-w-[960px]
@@ -264,7 +241,12 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
     const book = note.book || (note as any).books;
     const isReadtreeNote = note.book_id === READTREE_BOOK_ID;
 
-    const { quote, memo } = parseNoteContentFields(note.content);
+    const { quote: contentQuote, memo } = parseNoteContentFields(note.content);
+    // 구절·생각 없이 OCR 텍스트만 있는 필사는 본문이 비므로 인식된 텍스트를 구절 자리에 표시
+    const quote =
+        !contentQuote && !memo && note.type === "transcription" && note.transcription?.status === "completed"
+            ? note.transcription.extracted_text
+            : contentQuote;
     const hasQuote = quote && quote.trim().length > 0;
     // 필사 타입의 AI 분석 텍스트 (하단에 별도 표시)
     const aiAnalysisText = note.type === "transcription" ? note.transcription?.extracted_text : null;
@@ -272,7 +254,7 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
     const hasMemo = memo && memo.trim().length > 0;
     const hasImage = !!note.image_url && isValidImageUrl(note.image_url);
     const typeLabel = getNoteTypeLabel(note.type, hasImage);
-    const formattedDate = formatDate(note.created_at);
+    const formattedDate = formatKSTDateTime(new Date(note.created_at)).slice(0, 10);
     const isProgressType = note.type === "progress";
 
     // 공통 푸터 (ReadTree 로고 + 브랜딩 URL)
@@ -496,7 +478,8 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
                                                 <img
                                                     src={getProxiedImageUrl(note.image_url!)}
                                                     alt="Captured Moment"
-                                                    className="absolute inset-0 w-full h-full object-contain"
+                                                    // html2canvas는 object-fit을 무시해 사진이 늘어나므로 max 크기로 비율 유지
+                                                    className="absolute inset-0 m-auto max-w-full max-h-full"
                                                     crossOrigin="anonymous"
                                                     onError={handleImgError}
                                                 />
@@ -509,7 +492,7 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
                                             {showTimestamp && (
                                                 <div className="absolute bottom-3 left-3 z-20">
                                                     <p className="text-[11px] font-bold text-white drop-shadow-md bg-black/20 backdrop-blur-sm px-2 py-0.5 rounded-full" suppressHydrationWarning>
-                                                        {formatDateTime(note.created_at)}
+                                                        {formatKSTDateTime(new Date(note.created_at))}
                                                     </p>
                                                 </div>
                                             )}
@@ -538,7 +521,7 @@ export function ShareNoteCard({ note, className, isPublicView = false, hideActio
                                                 {showTimestamp && (
                                                     <div className="absolute bottom-3 left-3 z-20">
                                                         <p className="text-[11px] font-bold text-white drop-shadow-md bg-black/20 backdrop-blur-sm px-2 py-0.5 rounded-full" suppressHydrationWarning>
-                                                            {formatDateTime(note.created_at)}
+                                                            {formatKSTDateTime(new Date(note.created_at))}
                                                         </p>
                                                     </div>
                                                 )}

@@ -2,7 +2,7 @@
 
 /**
  * 연간 독서 결산 링크 공유 버튼 (REQ-0014) — 월간 recap-share-dialog 의 채널 로직과 같은 방식.
- * 비공개 결산은 링크·카카오·X 를 누르는 시점에 공개로 전환한다.
+ * 비공개 결산은 링크·카카오를 누르는 시점에 공개로 전환한다.
  */
 
 import { useState } from "react";
@@ -13,7 +13,6 @@ import {
   copyShareLink,
   isKakaoShareAvailable,
   shareViaKakao,
-  shareViaX,
   type ShareContext,
 } from "@/lib/share/share-channels";
 import { getAppUrl } from "@/lib/utils/url";
@@ -73,11 +72,6 @@ export function YearlyShareActions({ computed, userName, share }: YearlyShareAct
     if (!ok) toast.error("카카오톡 공유를 사용할 수 없어요");
   };
 
-  const handleX = async () => {
-    if (!(await ensurePublic())) return;
-    shareViaX({ baseUrl: getAppUrl(), context, version: share.shareVersion });
-  };
-
   return (
     <div className="space-y-2 rounded-xl border p-3">
       <div className="flex flex-wrap gap-2">
@@ -91,9 +85,6 @@ export function YearlyShareActions({ computed, userName, share }: YearlyShareAct
             카카오톡
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={handleX} disabled={isToggling}>
-          X
-        </Button>
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Globe className="h-3.5 w-3.5" />

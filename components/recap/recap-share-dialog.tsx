@@ -6,8 +6,8 @@
  * RecapView/RecapSection의 "공유" 버튼이 useRecapShareStore.openShare(shareId)로 트리거.
  * LazyOverlays에 마운트되어 lazy 청크.
  *
- * 채널: 링크 / 카드 이미지 / 카카오톡 / X / Web Share.
- * 비공개 결산은 링크·카카오·X 시점에 자동으로 is_public=true 토글.
+ * 채널: 링크 / 카드 이미지 / 카카오톡 / Web Share.
+ * 비공개 결산은 링크·카카오 시점에 자동으로 is_public=true 토글.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -32,7 +32,6 @@ import {
   isNativeShareAvailable,
   shareViaKakao,
   shareViaNative,
-  shareViaX,
   type ShareContext,
 } from "@/lib/share/share-channels";
 import { getAppUrl } from "@/lib/utils/url";
@@ -185,14 +184,6 @@ export function RecapShareDialog() {
     if (!success) toast.error("카카오톡 공유를 사용할 수 없어요");
   };
 
-  const handleX = async () => {
-    const ctx = shareContext();
-    if (!ctx || !data) return;
-    const ok = await ensurePublic();
-    if (!ok) return;
-    shareViaX({ baseUrl: getAppUrl(), context: ctx, version: data.shareVersion });
-  };
-
   const handleNativeShare = async () => {
     const ctx = shareContext();
     if (!ctx || !data) return;
@@ -282,11 +273,6 @@ export function RecapShareDialog() {
                   <span className="text-sm">카카오톡</span>
                 </Button>
               )}
-
-              <Button variant="outline" onClick={handleX} disabled={isToggling} className="h-12 justify-start gap-2">
-                <span className="flex h-4 w-4 items-center justify-center text-sm font-bold">𝕏</span>
-                <span className="text-sm">X (트위터)</span>
-              </Button>
 
               {showNative && (
                 <Button variant="outline" onClick={handleNativeShare} disabled={isToggling} className="h-12 justify-start gap-2">
