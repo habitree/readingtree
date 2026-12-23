@@ -18,6 +18,11 @@ describe("image-proxy", () => {
   it("자기 저장소의 이미지는 통과시킨다", async () => {
     expect((await call("https://own.supabase.co/a.png")).status).toBe(200);
   });
+  it("Open Library 표지의 archive.org 리다이렉트는 허용한다", async () => {
+    const cover = "https://covers.openlibrary.org/b/id/1-L.jpg";
+    expect((await call(cover, "image/jpeg", "https://ia802809.us.archive.org/view_archive.php")).status).toBe(200);
+    expect((await call("https://archive.org/a.jpg")).status).toBe(403);
+  });
   it("다른 Supabase 프로젝트, SVG/HTML, 외부 리다이렉트를 막는다", async () => {
     expect((await call("https://evil.supabase.co/a.png")).status).toBe(403);
     expect((await call("https://own.supabase.co/a.svg", "image/svg+xml")).status).toBe(415);

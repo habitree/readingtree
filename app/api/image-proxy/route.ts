@@ -17,14 +17,17 @@ const ALLOWED_DOMAINS = [
   "contents.kyobobook.co.kr",
 ];
 
+// Open Library 표지는 archive.org 로 리다이렉트된다
+const ALLOWED_REDIRECT_DOMAINS = [...ALLOWED_DOMAINS, "archive.org"];
+
 // SVG 는 스크립트를 담을 수 있어 제외
 const ALLOWED_CONTENT_TYPE = /^image\/(jpe?g|png|webp|gif|avif)\b/i;
 
-function isDomainAllowed(url: string): boolean {
+function isDomainAllowed(url: string, domains = ALLOWED_DOMAINS): boolean {
   try {
     const { hostname, protocol } = new URL(url);
     if (protocol !== "https:") return false;
-    return ALLOWED_DOMAINS.some(
+    return domains.some(
       (d) => hostname === d || hostname.endsWith(`.${d}`)
     );
   } catch {
@@ -50,7 +53,7 @@ export async function GET(request: NextRequest) {
     });
 
     // 허용 도메인이 다른 곳으로 리다이렉트한 경우 차단
-    if (!isDomainAllowed(response.url)) {
+    if (!isDomainAllowed(response.url, ALLOWED_REDIRECT_DOMAINS)) {
       return new NextResponse("Domain not allowed", { status: 403 });
     }
 
