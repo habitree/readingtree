@@ -61,12 +61,14 @@ function formatReadingPeriod(
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    timeZone: "Asia/Seoul",
   });
   if (!completedAt) return `${start} ~`;
   const end = new Date(completedAt).toLocaleDateString("ko-KR", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    timeZone: "Asia/Seoul",
   });
   return `${start} ~ ${end}`;
 }

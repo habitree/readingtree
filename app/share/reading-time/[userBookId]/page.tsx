@@ -20,6 +20,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import { buildShareMetadata, buildShareNotFoundMetadata } from "@/lib/og/meta";
 import { summarizeReadingTime } from "@/lib/reading/time-stats";
 import { ReferralTracker } from "@/components/share/referral-tracker";
+import { formatKSTDateTime } from "@/lib/utils/timezone";
 
 /**
  * 독서 시간 공개 공유 페이지 (신규 — 2026-07-09).
@@ -207,18 +208,11 @@ function heroParts(s: number): { num: string; unit: string }[] {
 }
 
 function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  const y = d.getFullYear();
-  const mo = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${y}.${mo}.${da}`;
+  return formatKSTDateTime(new Date(iso)).slice(0, 10);
 }
 
 function fmtDateShort(iso: string): string {
-  const d = new Date(iso);
-  const mo = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${mo}.${da}`;
+  return formatKSTDateTime(new Date(iso)).slice(5, 10);
 }
 
 export async function generateMetadata({

@@ -21,7 +21,7 @@ import type {
 import { READTREE_BOOK_ID } from "@/lib/constants/readtree";
 import { computeRobustPace, DEFAULT_PACE_CONSTANTS } from "@/lib/reading/pace";
 import { summarizeReadingTime } from "@/lib/reading/time-stats";
-import { getKSTToday } from "@/lib/utils/timezone";
+import { getKSTToday, getKSTComponents, toKSTMidnight } from "@/lib/utils/timezone";
 import type { NoteWithBook } from "@/types/note";
 import { earnPoints } from "@/lib/points/server";
 import { updateBookProgress } from "./books/progress";
@@ -626,9 +626,9 @@ export async function getUserReadingTimeStats(): Promise<UserReadingTimeStats> {
 
   const logs = data || [];
   const guide = parseGuide(guideRow?.reading_speed_guide);
-  const now = new Date();
-  const todayStartIso = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-  const weekStartIso = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).toISOString();
+  const { year, month, day, dayOfWeek } = getKSTComponents(new Date());
+  const todayStartIso = toKSTMidnight(year, month, day).toISOString();
+  const weekStartIso = toKSTMidnight(year, month, day - dayOfWeek).toISOString();
 
   // 합산 로직은 공용 순수 헬퍼로 위임(lib/reading/time-stats) — 중복 제거.
   const summary = summarizeReadingTime(logs, { todayStartIso, weekStartIso });

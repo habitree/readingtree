@@ -84,6 +84,7 @@ export default async function OgImage({
           year: "numeric",
           month: "long",
           day: "numeric",
+          timeZone: "Asia/Seoul",
         })
       : null;
 
