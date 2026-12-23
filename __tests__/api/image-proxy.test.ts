@@ -15,6 +15,12 @@ const call = (url: string, type = "image/png", finalUrl = url) => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("image-proxy", () => {
+  it("Supabase URL 이 비어 있어도 모듈 로드(빌드)가 실패하지 않는다", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    await expect(import("@/app/api/image-proxy/route")).resolves.toBeDefined();
+    vi.unstubAllEnvs();
+  });
   it("자기 저장소의 이미지는 통과시킨다", async () => {
     expect((await call("https://own.supabase.co/a.png")).status).toBe(200);
   });

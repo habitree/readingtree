@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// 다른 Supabase 프로젝트의 파일은 받지 않는다 (운영 도메인으로 임의 콘텐츠가 노출되는 것 방지)
-const OWN_STORAGE_HOST = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
-
 const ALLOWED_DOMAINS = [
-  OWN_STORAGE_HOST,
   "bookthumb-phinf.pstatic.net",
   "shopping-phinf.pstatic.net",
   "image.aladin.co.kr",
@@ -27,6 +23,10 @@ function isDomainAllowed(url: string, domains = ALLOWED_DOMAINS): boolean {
   try {
     const { hostname, protocol } = new URL(url);
     if (protocol !== "https:") return false;
+    // 다른 Supabase 프로젝트의 파일은 받지 않는다 (운영 도메인으로 임의 콘텐츠가 노출되는 것 방지)
+    if (hostname.endsWith(".supabase.co")) {
+      return hostname === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+    }
     return domains.some(
       (d) => hostname === d || hostname.endsWith(`.${d}`)
     );
