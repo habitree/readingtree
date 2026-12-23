@@ -1829,7 +1829,6 @@ export const en: Dictionary = {
     referralHint: "When a friend signs up through this link and writes their first note, you'll earn 100P",
     bookshelfCtaHeadline: "Create your own bookshelf",
     bookshelfCtaDesc: "Organize your books in one place\nand manage your reading journey with notes.",
-    twitterShare: "X (Twitter)",
     nativeShare: "Share to other apps",
     completionCardTitle: "Congratulations on finishing!",
     shareCompletion: "Share your completion",

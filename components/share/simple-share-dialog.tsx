@@ -78,6 +78,10 @@ function trimCanvasBottom(canvas: HTMLCanvasElement, paddingPx = 80): HTMLCanvas
 
 interface SimpleShareDialogProps {
   note: NoteWithBook;
+  /** 공개 공유 페이지 경로. 기본값은 노트 공유 페이지 */
+  sharePath?: string;
+  /** 전달하면 트리거 버튼 없이 열린 상태로 렌더하고, 닫힐 때 호출한다 */
+  onClose?: () => void;
 }
 
 /**
@@ -86,9 +90,9 @@ interface SimpleShareDialogProps {
  * 2. 카드 복사: 고도화된 카드 디자인 자체를 이미지로 복사
  * 3. 이미지 복사: 업로드된 원본 이미지(필사/사진)만 복사 (이미지 있을 경우에만)
  */
-export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
+export function SimpleShareDialog({ note, sharePath = `/share/notes/${note.id}`, onClose }: SimpleShareDialogProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!onClose);
   const [linkCopied, setLinkCopied] = useState(false);
   const [cardCopied, setCardCopied] = useState(false);
   const [photoCopied, setPhotoCopied] = useState(false);
@@ -155,7 +159,7 @@ export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
   const getShareUrl = () => {
     const baseUrl = getAppUrl();
     if (note.is_public) {
-      const url = `${baseUrl}/share/notes/${note.id}`;
+      const url = `${baseUrl}${sharePath}`;
       return currentUser ? `${url}?ref=${currentUser.id}` : url;
     }
     return null;
@@ -474,7 +478,7 @@ export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
       }
 
       const baseUrl = getAppUrl();
-      const shareUrlBase = `${baseUrl}/share/notes/${note.id}`;
+      const shareUrlBase = `${baseUrl}${sharePath}`;
       const shareUrl = currentUser ? `${shareUrlBase}?ref=${currentUser.id}` : shareUrlBase;
 
       // description 결정: 필사 OCR > 인용구 > 메모 > 기본 문구
@@ -495,7 +499,7 @@ export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
       }
 
       // OG 이미지 URL 사용 (동적 생성 이미지)
-      const ogImageUrl = `${baseUrl}/share/notes/${note.id}/opengraph-image`;
+      const ogImageUrl = `${baseUrl}${sharePath}/opengraph-image`;
       const bookTitle = note.book?.title || t("share.readingNote");
 
       kakao.Share.sendDefault({
@@ -529,16 +533,24 @@ export function SimpleShareDialog({ note }: SimpleShareDialogProps) {
       console.error("Kakao share failed:", error);
       toast.error(t("share.kakaoShare") + " " + t("common.retry"));
     }
-  }, [note]);
+  }, [note, sharePath, currentUser, t]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) onClose?.();
+      }}
+    >
+      {!onClose && (
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-2">
           <Share2 className="h-4 w-4" />
           {t("share.share")}
         </Button>
       </DialogTrigger>
+      )}
       <DialogContent className="max-w-5xl max-h-[98vh] overflow-y-auto p-0 border-none bg-transparent shadow-none">
         <div className="bg-white dark:bg-slate-950 rounded-t-[2.5rem] sm:rounded-[2.5rem] overflow-hidden flex flex-col h-full shadow-2xl border border-slate-200 dark:border-slate-800">
           <DialogHeader className="p-6 sm:p-8 pb-4">

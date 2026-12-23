@@ -1833,7 +1833,6 @@ export const ko = {
     referralHint: "이 링크로 가입한 친구가 첫 기록을 남기면 100P가 적립돼요",
     bookshelfCtaHeadline: "나만의 서재를 만들어보세요",
     bookshelfCtaDesc: "읽은 책을 한곳에 정리하고,\n기록과 함께 독서 여정을 관리할 수 있습니다.",
-    twitterShare: "X (Twitter)",
     nativeShare: "다른 앱으로 공유",
     completionCardTitle: "완독을 축하합니다!",
     shareCompletion: "완독 소식 공유하기",

@@ -11,8 +11,9 @@
  * 공유는 앱의 기존 공유 자산을 그대로 재사용한다(신규 공개 라우트 없음).
  *  - note 기록      → `/share/notes/{noteId}`          (비공개면 공개 전환 후 공유)
  *  - reading_log    → `/share/reading-time/{userBookId}` (책 단위 독서기록 공개 페이지)
- * 채널 동작(링크복사·카카오·X·네이티브)은 `lib/share/share-channels`를 사용해
+ * 채널 동작(링크복사·카카오·네이티브)은 `lib/share/share-channels`를 사용해
  * 결산·완독·책장 공유와 동일하게 맞춘다.
+ * 카드 이미지 공유는 노트 상세와 같은 SimpleShareDialog를 연다(RecordCardShare).
  */
 
 import { useState } from "react";
@@ -52,12 +53,12 @@ import {
   isNativeShareAvailable,
   shareViaKakao,
   shareViaNative,
-  shareViaX,
   type ShareContext,
 } from "@/lib/share/share-channels";
 import { updateNote } from "@/app/actions/notes";
 import { useAuth } from "@/contexts/auth-context";
 import { NoteContentViewer } from "@/components/notes/note-content-viewer";
+import { RecordCardShare, canShareAsCard } from "./record-card-share";
 import { getKindIcon, getKindStyle, TONE } from "./unified-record-card";
 import type { UnifiedRecord } from "@/types/unified-record";
 
@@ -193,16 +194,6 @@ export function RecordViewSheet({
       referrerUserId: currentUser?.id ?? null,
     });
     if (!ok) toast.error("카카오톡 공유를 사용할 수 없어요.");
-  };
-
-  const handleX = async () => {
-    if (!shareContext) return;
-    if (!(await ensureShareable())) return;
-    shareViaX({
-      baseUrl: getAppUrl(),
-      context: shareContext,
-      referrerUserId: currentUser?.id ?? null,
-    });
   };
 
   const handleNative = async () => {
@@ -387,6 +378,9 @@ export function RecordViewSheet({
               <Share2 className="h-3.5 w-3.5" />
               공유
             </div>
+            {canShareAsCard(record) && (
+              <RecordCardShare key={record.sourceId} record={record} />
+            )}
             {shareContext ? (
               <>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -417,15 +411,6 @@ export function RecordViewSheet({
                       카카오톡
                     </Button>
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleX}
-                    disabled={isPublishing}
-                    className="h-9"
-                  >
-                    X
-                  </Button>
                   {showNative && (
                     <Button
                       variant="outline"

@@ -154,29 +154,6 @@ export async function shareViaKakao(params: {
 }
 
 /**
- * X (Twitter) intent URL을 새 창으로 연다. 항상 성공한다고 가정.
- */
-export function shareViaX(params: {
-  baseUrl: string;
-  context: ShareContext;
-  referrerUserId?: string | null;
-  version?: string | number | null;
-}): boolean {
-  if (typeof window === "undefined") return false;
-
-  const shareUrl = buildShareUrl(params.baseUrl, params.context, params.referrerUserId, {
-    version: params.version,
-  });
-  const text = `${params.context.title} | ${truncateForX(params.context.description)}`;
-  const intentUrl = new URL("https://x.com/intent/tweet");
-  intentUrl.searchParams.set("text", text);
-  intentUrl.searchParams.set("url", shareUrl);
-
-  window.open(intentUrl.toString(), "_blank", "noopener,noreferrer,width=600,height=500");
-  return true;
-}
-
-/**
  * 디바이스의 Web Share API 지원 여부. 모바일 권장 fallback.
  */
 export function isNativeShareAvailable(): boolean {
@@ -210,11 +187,6 @@ export async function shareViaNative(params: {
 }
 
 function truncateForKakao(text: string): string {
-  const normalized = text.replace(/\s+/g, " ").trim();
-  return normalized.length > 100 ? normalized.slice(0, 97) + "..." : normalized;
-}
-
-function truncateForX(text: string): string {
   const normalized = text.replace(/\s+/g, " ").trim();
   return normalized.length > 100 ? normalized.slice(0, 97) + "..." : normalized;
 }
