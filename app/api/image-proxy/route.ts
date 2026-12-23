@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// 다른 Supabase 프로젝트의 파일은 받지 않는다 (운영 도메인으로 임의 콘텐츠가 노출되는 것 방지)
-const OWN_STORAGE_HOST = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
-
 const ALLOWED_DOMAINS = [
-  OWN_STORAGE_HOST,
   "bookthumb-phinf.pstatic.net",
   "shopping-phinf.pstatic.net",
   "image.aladin.co.kr",
@@ -17,14 +13,21 @@ const ALLOWED_DOMAINS = [
   "contents.kyobobook.co.kr",
 ];
 
+// Open Library 표지는 archive.org 로 리다이렉트된다
+const ALLOWED_REDIRECT_DOMAINS = [...ALLOWED_DOMAINS, "archive.org"];
+
 // SVG 는 스크립트를 담을 수 있어 제외
 const ALLOWED_CONTENT_TYPE = /^image\/(jpe?g|png|webp|gif|avif)\b/i;
 
-function isDomainAllowed(url: string): boolean {
+function isDomainAllowed(url: string, domains = ALLOWED_DOMAINS): boolean {
   try {
     const { hostname, protocol } = new URL(url);
     if (protocol !== "https:") return false;
-    return ALLOWED_DOMAINS.some(
+    // 다른 Supabase 프로젝트의 파일은 받지 않는다 (운영 도메인으로 임의 콘텐츠가 노출되는 것 방지)
+    if (hostname.endsWith(".supabase.co")) {
+      return hostname === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+    }
+    return domains.some(
       (d) => hostname === d || hostname.endsWith(`.${d}`)
     );
   } catch {
@@ -50,7 +53,7 @@ export async function GET(request: NextRequest) {
     });
 
     // 허용 도메인이 다른 곳으로 리다이렉트한 경우 차단
-    if (!isDomainAllowed(response.url)) {
+    if (!isDomainAllowed(response.url, ALLOWED_REDIRECT_DOMAINS)) {
       return new NextResponse("Domain not allowed", { status: 403 });
     }
 
