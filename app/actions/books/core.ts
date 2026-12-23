@@ -54,12 +54,12 @@ export async function getBook(bookId: string) {
  * ISBN이 있으면 기존 책을 재사용 (review_issues.md 5번 이슈 참고)
  * @param bookData 책 데이터
  * @param status 독서 상태
- * @param user 선택적 사용자 정보 (전달되지 않으면 자동 조회)
+ * @param _user 사용하지 않음 (항상 세션에서 확인)
  */
 export async function addBook(
   bookData: AddBookInput,
   status: ReadingStatus = "reading",
-  user?: User | null,
+  _user?: undefined,
   bookshelfId?: string | null
 ): Promise<
   | { success: true; bookId: string; userBookId: string }
@@ -75,12 +75,9 @@ export async function addBook(
     const supabase = await createServerSupabaseClient();
 
     // 현재 사용자 확인
-    let currentUser = user;
+    const currentUser = await getCurrentUser();
     if (!currentUser) {
-      currentUser = await getCurrentUser();
-      if (!currentUser) {
-        return { success: false, error: "로그인이 필요합니다." };
-      }
+      return { success: false, error: "로그인이 필요합니다." };
     }
 
     // 사용자 프로필이 users 테이블에 존재하는지 확인
@@ -770,8 +767,31 @@ export async function deleteBook(userBookId: string, user?: User | null) {
     // 기록 조회 실패해도 책 삭제는 진행
   }
 
+  // user_books에서 먼저 삭제 — 실패하면 기록과 이미지를 건드리지 않는다
+  const { error } = await supabase
+    .from("user_books")
+    .delete()
+    .eq("id", userBookId);
+
+  if (error) {
+    throw new Error(`책 삭제 실패: ${error.message}`);
+  }
+
+  // 해당 사용자의 notes 레코드 명시적 삭제
+  // (notes는 books.id를 참조하므로 user_books 삭제 시 CASCADE 되지 않음)
+  const { error: deleteNotesError } = await supabase
+    .from("notes")
+    .delete()
+    .eq("book_id", userBook.book_id)
+    .eq("user_id", currentUser.id);
+
+  if (deleteNotesError) {
+    console.error("기록 삭제 오류:", deleteNotesError);
+    // 기록이 남아 있으므로 아래에서 이미지도 지우지 않는다
+  }
+
   // 기록의 이미지 파일 삭제 (버킷별 일괄 삭제로 성능 최적화)
-  if (notes && notes.length > 0) {
+  if (!deleteNotesError && notes && notes.length > 0) {
     // 버킷별로 파일 경로 수집
     const bucketPathsMap = new Map<string, string[]>();
 
@@ -821,31 +841,8 @@ export async function deleteBook(userBookId: string, user?: User | null) {
       }
     );
 
-    // 모든 버킷 삭제 작업을 병렬로 실행 (실패해도 책 삭제는 진행)
+    // 모든 버킷 삭제 작업을 병렬로 실행 (실패해도 책 삭제는 완료된 상태)
     await Promise.all(deletePromises);
-  }
-
-  // 해당 사용자의 notes 레코드 명시적 삭제
-  // (notes는 books.id를 참조하므로 user_books 삭제 시 CASCADE 되지 않음)
-  const { error: deleteNotesError } = await supabase
-    .from("notes")
-    .delete()
-    .eq("book_id", userBook.book_id)
-    .eq("user_id", currentUser.id);
-
-  if (deleteNotesError) {
-    console.error("기록 삭제 오류:", deleteNotesError);
-    // 기록 삭제 실패해도 책 삭제는 진행
-  }
-
-  // user_books에서 삭제
-  const { error } = await supabase
-    .from("user_books")
-    .delete()
-    .eq("id", userBookId);
-
-  if (error) {
-    throw new Error(`책 삭제 실패: ${error.message}`);
   }
 
   revalidatePath("/books");

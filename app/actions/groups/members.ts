@@ -7,6 +7,9 @@ import { checkFeatureAccess } from "../subscription";
 import { spendPoints } from "@/lib/points/server";
 import { syncGroupBooksToMember, unlinkGroupBookshelf } from "./books";
 
+/** 운영에서는 throw 한 메시지가 화면에 전달되지 않으므로 사유를 값으로 돌려준다 */
+const joinFail = (error: string) => ({ success: false as const, error });
+
 /**
  * 모임 참여 신청
  * 공개 모임은 자동 승인, 비공개 모임은 리더 승인 필요
@@ -21,31 +24,7 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    throw new Error("로그인이 필요합니다.");
-  }
-
-  // 모임 참여 한도 체크
-  const access = await checkFeatureAccess("groups_join", user);
-  if (!access.allowed) {
-    if (access.canUseWithPoints) {
-      // 포인트로 추가 참여 시도
-      const spendResult = await spendPoints("group_join", {
-        user,
-        description: "모임 추가 참여",
-      });
-      if (!spendResult.success) {
-        throw new Error(
-          `모임 참여 한도(${access.limit}개)에 도달했습니다. 추가 참여에 ${access.pointCost}P가 필요하지만 포인트가 부족합니다.`
-        );
-      }
-      // 포인트 차감 성공 → 계속 진행
-    } else {
-      throw new Error(
-        access.upgradeMessage
-          ? `모임 참여 한도(${access.limit}개)에 도달했습니다. ${access.upgradeMessage}`
-          : `모임 참여 한도(${access.limit}개)에 도달했습니다.`
-      );
-    }
+    return joinFail("로그인이 필요합니다.");
   }
 
   // 모임 정보 조회
@@ -56,12 +35,12 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
     .single();
 
   if (groupError || !group) {
-    throw new Error("모임을 찾을 수 없습니다.");
+    return joinFail("모임을 찾을 수 없습니다.");
   }
 
   // 완전 비공개 모임은 직접 가입 불가 (초대 토큰으로만 가입 가능)
   if (group.join_type === "private") {
-    throw new Error("이 모임은 초대를 통해서만 가입할 수 있습니다.");
+    return joinFail("이 모임은 초대를 통해서만 가입할 수 있습니다.");
   }
 
   // 이미 멤버인지 확인
@@ -74,10 +53,10 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
 
   if (existingMember) {
     if (existingMember.status === "approved") {
-      throw new Error("이미 모임 멤버입니다.");
+      return joinFail("이미 모임 멤버입니다.");
     }
     if (existingMember.status === "pending") {
-      throw new Error("이미 참여 신청이 대기 중입니다.");
+      return joinFail("이미 참여 신청이 대기 중입니다.");
     }
     // rejected 상태면 기존 레코드 삭제 후 재신청
     if (existingMember.status === "rejected") {
@@ -85,6 +64,30 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
         .from("group_members")
         .delete()
         .eq("id", existingMember.id);
+    }
+  }
+
+  // 모임 참여 한도 체크 — 포인트가 차감될 수 있어 참여 가능 여부를 모두 확인한 뒤에 한다
+  const access = await checkFeatureAccess("groups_join", user);
+  if (!access.allowed) {
+    if (access.canUseWithPoints) {
+      // 포인트로 추가 참여 시도
+      const spendResult = await spendPoints("group_join", {
+        user,
+        description: "모임 추가 참여",
+      });
+      if (!spendResult.success) {
+        return joinFail(
+          `모임 참여 한도(${access.limit}개)에 도달했습니다. 추가 참여에 ${access.pointCost}P가 필요하지만 포인트가 부족합니다.`
+        );
+      }
+      // 포인트 차감 성공 → 계속 진행
+    } else {
+      return joinFail(
+        access.upgradeMessage
+          ? `모임 참여 한도(${access.limit}개)에 도달했습니다. ${access.upgradeMessage}`
+          : `모임 참여 한도(${access.limit}개)에 도달했습니다.`
+      );
     }
   }
 
@@ -100,7 +103,7 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
   });
 
   if (memberError) {
-    throw new Error(`참여 신청 실패: ${memberError.message}`);
+    return joinFail(`참여 신청 실패: ${memberError.message}`);
   }
 
   // 자동 승인 시 모임서재 동기화
@@ -115,7 +118,7 @@ export async function joinGroup(groupId: string, joinMessage?: string) {
   revalidatePath(`/groups/${groupId}`);
   revalidatePath("/groups");
   revalidatePath("/bookshelves");
-  return { success: true, autoApproved: group.join_type === "open" };
+  return { success: true as const, autoApproved: group.join_type === "open" };
 }
 
 /**

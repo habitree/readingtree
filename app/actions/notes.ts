@@ -32,7 +32,7 @@ import { getSampleUserId } from "./sample";
  *   - progress → **활성**(최근 30일 15건). 진행률 슬라이더 → 여정(reading-journey)의 데이터 소스 → deprecated 아님(차단 X).
  *   따라서 warn은 photo에만 한정한다.
  */
-export async function createNote(data: CreateNoteInput, user?: User | null) {
+export async function createNote(data: CreateNoteInput) {
   const supabase = await createServerSupabaseClient();
 
   // photo만 레거시 모니터링 (progress는 진행률/여정의 활성 경로 — 차단 대상 아님)
@@ -42,38 +42,10 @@ export async function createNote(data: CreateNoteInput, user?: User | null) {
     );
   }
 
-  // 현재 사용자 확인
-  let currentUser = user;
+  // 포인트를 차감하는 액션이라 호출자가 넘긴 사용자 값을 받지 않고 세션에서만 확인한다
+  const currentUser = await getCurrentUser();
   if (!currentUser) {
-    const {
-      data: { user: fetchedUser },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !fetchedUser) {
-      throw new Error("로그인이 필요합니다.");
-    }
-    currentUser = fetchedUser;
-  }
-
-  // 노트 생성 한도 체크
-  const access = await checkFeatureAccess("notes_create", currentUser);
-  if (!access.allowed) {
-    if (access.canUseWithPoints) {
-      const spendResult = await spendPoints("note_create", {
-        user: currentUser,
-        description: "노트 추가 생성",
-      });
-      if (!spendResult.success) {
-        throw new Error(
-          `이번 달 기록 한도(${access.limit}개)에 도달했습니다. 추가 생성에 ${access.pointCost}P가 필요하지만 포인트가 부족합니다.`
-        );
-      }
-    } else {
-      throw new Error(
-        `이번 달 기록 한도(${access.limit}개)에 도달했습니다.`
-      );
-    }
+    throw new Error("로그인이 필요합니다.");
   }
 
   // book_id UUID 검증 (optional — 책 없이 저장 가능)
@@ -240,6 +212,26 @@ export async function createNote(data: CreateNoteInput, user?: User | null) {
 
   // 지난 날짜 기록이면 그날 12:00 KST 로 저장 (미래·잘못된 날짜는 throw)
   const pastCreatedAt = resolvePastRecordDate(data.record_date ?? "");
+
+  // 노트 생성 한도 체크 — 포인트가 차감될 수 있어 모든 검증을 통과한 뒤에 한다
+  const access = await checkFeatureAccess("notes_create", currentUser);
+  if (!access.allowed) {
+    if (access.canUseWithPoints) {
+      const spendResult = await spendPoints("note_create", {
+        user: currentUser,
+        description: "노트 추가 생성",
+      });
+      if (!spendResult.success) {
+        throw new Error(
+          `이번 달 기록 한도(${access.limit}개)에 도달했습니다. 추가 생성에 ${access.pointCost}P가 필요하지만 포인트가 부족합니다.`
+        );
+      }
+    } else {
+      throw new Error(
+        `이번 달 기록 한도(${access.limit}개)에 도달했습니다.`
+      );
+    }
+  }
 
   // 기록 생성
   const { data: note, error } = await supabase
@@ -703,7 +695,14 @@ export async function deleteNote(noteId: string, user?: User | null) {
     throw new Error("권한이 없습니다. 해당 기록을 삭제할 권한이 없습니다.");
   }
 
-  // 이미지가 있으면 Storage에서 삭제
+  // 기록 삭제
+  const { error } = await supabase.from("notes").delete().eq("id", noteId);
+
+  if (error) {
+    throw new Error(sanitizeErrorMessage(error));
+  }
+
+  // 이미지가 있으면 Storage에서 삭제 (기록 삭제가 실패했을 때 사진만 사라지지 않도록 뒤에 실행)
   if (note.image_url) {
     try {
       // Supabase Storage 경로 추출
@@ -738,22 +737,15 @@ export async function deleteNote(noteId: string, user?: User | null) {
           if (removeError) {
             const safeError = sanitizeErrorForLogging(removeError);
             console.error("이미지 삭제 오류:", safeError);
-            // 이미지 삭제 실패해도 기록은 삭제 진행
+            // 이미지 삭제 실패해도 기록 삭제는 완료된 상태
           }
         }
       }
     } catch (error) {
       const safeError = sanitizeErrorForLogging(error);
       console.error("이미지 삭제 오류:", safeError);
-      // 이미지 삭제 실패해도 기록은 삭제 진행
+      // 이미지 삭제 실패해도 기록 삭제는 완료된 상태
     }
-  }
-
-  // 기록 삭제
-  const { error } = await supabase.from("notes").delete().eq("id", noteId);
-
-  if (error) {
-    throw new Error(sanitizeErrorMessage(error));
   }
 
   // revalidatePath: note.book_id를 알고 있으므로 재조회 없이 처리
@@ -810,6 +802,7 @@ export async function getNotes(bookId?: string, type?: NoteType, user?: User | n
       .from("notes")
       .select(selectQuery)
       .eq("user_id", sampleUserId)
+      .eq("is_public", true)
       .order("created_at", { ascending: false })
       .limit(50);
 

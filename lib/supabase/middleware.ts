@@ -68,14 +68,15 @@ export async function updateSession(request: NextRequest) {
     "/profile",
     "/notes/new",
     "/books/search", // 책 검색 및 추가는 인증 필요
+    "/books/bulk", // 일괄 등록은 인증 필요
     "/groups/new", // 모임 생성은 인증 필요
     "/admin", // 관리자 페이지는 인증 필수
     // /chat은 게스트 접근 가능 (UI만 표시, 입력 시 로그인 유도)
     "/feature-requests/new", // 기능 요청 생성은 인증 필요
   ];
-  const isStrictProtectedPath = strictProtectedPaths.some((path) =>
-    request.nextUrl.pathname.startsWith(path)
-  );
+  const isStrictProtectedPath =
+    strictProtectedPaths.some((path) => request.nextUrl.pathname.startsWith(path)) ||
+    /^\/notes\/[^/]+\/edit$/.test(request.nextUrl.pathname);
 
   // 인증 페이지 경로 (로그인, 온보딩)
   const authPaths = ["/login", "/onboarding"];

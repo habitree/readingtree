@@ -29,6 +29,8 @@ interface PersonaCardProps {
   persona: UserPersona | null;
   needsAnalysis: boolean;
   analysisAge: number;
+  /** 비로그인이면 분석 버튼을 숨긴다 */
+  isGuest?: boolean;
   onRefresh?: () => void;
 }
 
@@ -36,6 +38,7 @@ export function PersonaCard({
   persona,
   needsAnalysis,
   analysisAge,
+  isGuest = false,
   onRefresh,
 }: PersonaCardProps) {
   const { t } = useTranslation();
@@ -74,7 +77,7 @@ export function PersonaCard({
             <p>{t("persona.noPersonaYet")}</p>
             <p className="text-sm">{t("persona.noPersonaDesc")}</p>
           </div>
-          <Button onClick={handleAnalyze} disabled={isAnalyzing}>
+          {!isGuest && <Button onClick={handleAnalyze} disabled={isAnalyzing}>
             {isAnalyzing ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -86,7 +89,7 @@ export function PersonaCard({
                 {t("persona.analyzePersona")}
               </>
             )}
-          </Button>
+          </Button>}
         </CardContent>
       </Card>
     );
@@ -102,7 +105,7 @@ export function PersonaCard({
               {t("persona.updateRecommended")}
             </Badge>
           )}
-          <Button
+          {!isGuest && <Button
             variant="ghost"
             size="sm"
             onClick={handleAnalyze}
@@ -113,7 +116,7 @@ export function PersonaCard({
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-          </Button>
+          </Button>}
         </div>
       </CardHeader>
       <CardContent className="space-y-6">

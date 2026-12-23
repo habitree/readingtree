@@ -98,7 +98,7 @@ export function StampCard({
       {/* 하단 메타 */}
       {showBookInfo && stamp.book && (
         <div className="absolute inset-x-0 bottom-0 p-2">
-          <p className="line-clamp-1 text-xs font-semibold drop-shadow">
+          <p className={cn("line-clamp-1 text-xs font-semibold drop-shadow", enableShare && "pr-8")}>
             {stamp.book.title}
           </p>
         </div>
@@ -110,7 +110,7 @@ export function StampCard({
           type="button"
           onClick={handleShareClick}
           aria-label="스탬프 공유"
-          className="absolute bottom-1.5 right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/70 group-hover:opacity-100 focus:opacity-100"
+          className="absolute bottom-1.5 right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-80 sm:opacity-0 backdrop-blur-sm transition-opacity hover:bg-black/70 sm:group-hover:opacity-100 focus:opacity-100"
         >
           <Share2 className="h-3.5 w-3.5" />
         </button>

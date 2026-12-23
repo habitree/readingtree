@@ -92,3 +92,15 @@ export function extractUserMessage<T, E extends string>(
 ): string | null {
   return result.success ? null : result.message || fallback;
 }
+
+const FRAMEWORK_ERROR =
+  /omitted in production|Server Components render|was not found on the server|unexpected response was received/i;
+
+/**
+ * Next.js 가 만든 영문 오류 문구면 표준 한국어 메시지로 바꾼다. 그 외 값은 그대로 돌려준다.
+ */
+export function hideFrameworkError<T>(message: T): T | string {
+  return typeof message === "string" && FRAMEWORK_ERROR.test(message)
+    ? ERROR_MESSAGES.INTERNAL_ERROR
+    : message;
+}

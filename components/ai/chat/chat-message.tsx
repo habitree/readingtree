@@ -266,7 +266,7 @@ export function ChatMessage({ message, userAvatar, userName, onDelete, onFeedbac
           {/* AI 메시지 피드백 + 삭제 버튼 */}
           {!message.id.startsWith('temp-') && (
             <div className={cn(
-              "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
+              "flex items-center gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity",
               isUser ? "self-end" : "self-start"
             )}>
               {/* 피드백 버튼 (AI 메시지만) */}

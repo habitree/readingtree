@@ -49,7 +49,7 @@
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://pkdhhtfomhhuiirzurhs.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrZGhodGZvbWhodWlpcnp1cmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2Mzk2NjIsImV4cCI6MjA4NDIxNTY2Mn0.Nnl1jmHa03cppZH_GnZcGojEtMIfDAlZk-OcWbehl3o
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<REDACTED>
 NEXT_PUBLIC_APP_URL=https://readingtree.vercel.app
 ```
 

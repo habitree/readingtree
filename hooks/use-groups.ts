@@ -66,7 +66,9 @@ export function useGroups() {
     setIsLoading(true);
     setError(null);
     try {
-      return await joinGroup(groupId);
+      const result = await joinGroup(groupId);
+      if (!result.success) throw new Error(result.error);
+      return result;
     } catch (err) {
       const error = err instanceof Error ? err : new Error("모임 참여에 실패했습니다.");
       setError(error);

@@ -633,6 +633,7 @@ export async function getSampleNotes(userBookId: string): Promise<NoteWithBook[]
       )
     `)
     .eq("user_id", sampleUserId)
+    .eq("is_public", true)
     .eq("book_id", userBook.book_id)
     .order("created_at", { ascending: false });
 
@@ -679,6 +680,7 @@ export async function getSampleNoteDetail(noteId: string) {
     `)
     .eq("id", noteId)
     .eq("user_id", sampleUserId)
+    .eq("is_public", true)
     .maybeSingle();
 
   if (error && error.code !== "PGRST116") {
@@ -765,6 +767,7 @@ export async function getSampleAllNotes(): Promise<NoteWithBook[]> {
       )
     `)
     .eq("user_id", sampleUserId)
+    .eq("is_public", true)
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -1192,78 +1195,6 @@ export async function getSamplePointsDashboardData(): Promise<{
 // =============================================================================
 
 /**
- * 샘플 사용자의 독서 통계 (게스트 Stats 페이지용)
- */
-export async function getSampleReadingStats() {
-  try {
-    const sampleUserId = await getSampleUserId();
-    const supabase = createAdminSupabaseClient();
-
-    const now = new Date();
-    const weekStart = new Date(now);
-    weekStart.setDate(now.getDate() - now.getDay());
-    weekStart.setHours(0, 0, 0, 0);
-
-    const yearStart = new Date(now.getFullYear(), 0, 1);
-
-    const [weekNotes, yearNotes, yearBooks, topBooksResult, recentBooksResult] = await Promise.all([
-      supabase
-        .from("notes")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", sampleUserId)
-        .gte("created_at", weekStart.toISOString()),
-      supabase
-        .from("notes")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", sampleUserId)
-        .gte("created_at", yearStart.toISOString()),
-      supabase
-        .from("user_books")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", sampleUserId)
-        .eq("status", "completed")
-        .gte("completed_at", yearStart.toISOString()),
-      supabase
-        .from("user_books")
-        .select("book_id, books(title, author, cover_image_url)")
-        .eq("user_id", sampleUserId)
-        .eq("status", "completed")
-        .order("completed_at", { ascending: false })
-        .limit(5),
-      supabase
-        .from("user_books")
-        .select("book_id, books(title, author, cover_image_url), updated_at")
-        .eq("user_id", sampleUserId)
-        .order("updated_at", { ascending: false })
-        .limit(5),
-    ]);
-
-    return {
-      thisWeek: { notes: weekNotes.count ?? 0 },
-      thisYear: {
-        completedBooks: yearBooks.count ?? 0,
-        notes: yearNotes.count ?? 0,
-      },
-      topBooks: (topBooksResult.data ?? []).map((b: Record<string, unknown>) => {
-        const book = Array.isArray(b.books) ? b.books[0] : b.books;
-        return book ?? {};
-      }),
-      recentBooks: (recentBooksResult.data ?? []).map((b: Record<string, unknown>) => {
-        const book = Array.isArray(b.books) ? b.books[0] : b.books;
-        return book ?? {};
-      }),
-    };
-  } catch {
-    return {
-      thisWeek: { notes: 0 },
-      thisYear: { completedBooks: 0, notes: 0 },
-      topBooks: [],
-      recentBooks: [],
-    };
-  }
-}
-
-/**
  * 샘플 사용자의 월별 통계 (게스트 Stats 페이지용)
  */
 export async function getSampleMonthlyStats() {
@@ -1456,6 +1387,7 @@ export async function getSampleUserTagsWithCount(): Promise<{ tag: string; count
       .from("notes")
       .select("tags")
       .eq("user_id", sampleUserId)
+      .eq("is_public", true)
       .not("tags", "is", null);
 
     if (!notes) return [];

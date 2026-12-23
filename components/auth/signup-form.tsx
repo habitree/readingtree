@@ -114,6 +114,9 @@ export function SignupForm() {
       if (result.success) {
         setEmailSignupSuccess(true);
         toast.success(result.message);
+      } else {
+        toast.error(result.error);
+        setIsLoading(null);
       }
     } catch (error) {
       console.error("Email signup error:", error);

@@ -48,6 +48,7 @@ import {
   BookInfoSectionLabel,
   RelatedBooksLabel,
 } from "@/components/books/book-detail-strings";
+import { formatKSTDateTime } from "@/lib/utils/timezone";
 
 // React cache()로 동일 요청 내 중복 호출 방지 (책 상세 전용)
 const getCachedBookDetail = cache(
@@ -197,10 +198,7 @@ export default async function BookDetailPage({ params }: BookDetailPageProps) {
   const theme = statusTheme[userBook.status as keyof typeof statusTheme] || statusTheme.reading;
 
   // 날짜 포맷팅 헬퍼
-  const formatShortDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  };
+  const formatShortDate = (dateStr: string) => formatKSTDateTime(new Date(dateStr)).slice(0, 10);
 
   return (
     <div className="space-y-4 sm:space-y-5 lg:space-y-6 pb-[calc(var(--mobile-bottom-offset)_+_2rem)] lg:pb-8">
@@ -462,6 +460,7 @@ export default async function BookDetailPage({ params }: BookDetailPageProps) {
           }}
           unifiedRecords={unifiedRecords}
           unifiedNextCursor={unifiedNextCursor}
+          isGuest={isGuest}
         />
       </div>
 

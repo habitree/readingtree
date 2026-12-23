@@ -151,6 +151,10 @@ export function Sidebar() {
 
   // "독서" 항목 — 진행 중이면 일시정지/재개 토글(종료는 헤더 pill → 저장 시트), 아니면 시작 시트
   const handleReadingAction = useCallback(() => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
     if (activeSession) {
       togglePause();
       return;
@@ -166,7 +170,7 @@ export function Sidebar() {
         }
       : null;
     openRecordStart({ book });
-  }, [activeSession, continueBook, openRecordStart, togglePause]);
+  }, [user, router, activeSession, continueBook, openRecordStart, togglePause]);
 
   const renderNavItem = useCallback((item: SidebarItem) => {
     const Icon = item.icon;

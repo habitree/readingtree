@@ -76,6 +76,8 @@ export async function computeRecapForUser(
   userId: string,
   year: number,
   month: number,
+  /** 게스트에게 샘플 계정 결산을 보여줄 때 비공개 기록 제외 */
+  publicOnly = false,
 ): Promise<RecapComputed> {
   const start = kstMonthStart(year, month);
   const end = kstMonthEnd(year, month);
@@ -83,6 +85,13 @@ export async function computeRecapForUser(
   const prevEnd = kstMonthEnd(year, month - 1);
   const yearStart = new Date(Date.UTC(year, 0, 1) - 9 * 60 * 60 * 1000);
   const streakSince = new Date(start.getTime() - 35 * 24 * 60 * 60 * 1000);
+
+  const notesQuery = supabase
+    .from("notes")
+    .select("id, type, content, page_number, book_id, created_at, books(id, title, author, cover_image_url)")
+    .eq("user_id", userId)
+    .gte("created_at", start.toISOString())
+    .lte("created_at", end.toISOString());
 
   const [
     notesRes,
@@ -97,12 +106,7 @@ export async function computeRecapForUser(
     logActivityRes,
     streakLogsRes,
   ] = await Promise.all([
-    supabase
-      .from("notes")
-      .select("id, type, content, page_number, book_id, created_at, books(id, title, author, cover_image_url)")
-      .eq("user_id", userId)
-      .gte("created_at", start.toISOString())
-      .lte("created_at", end.toISOString()),
+    publicOnly ? notesQuery.eq("is_public", true) : notesQuery,
     supabase
       .from("reading_logs")
       .select("reading_duration_seconds, start_page, end_page, started_at, user_books(books(title))")

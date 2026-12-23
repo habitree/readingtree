@@ -95,11 +95,11 @@ export async function signInWithEmail(email: string, password: string) {
   // 유효성 검사
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || !emailRegex.test(email)) {
-    throw new Error("유효한 이메일 주소를 입력해주세요.");
+    return { success: false as const, error: "유효한 이메일 주소를 입력해주세요." };
   }
 
   if (!password || password.length < 8) {
-    throw new Error("비밀번호는 최소 8자 이상이어야 합니다.");
+    return { success: false as const, error: "비밀번호는 최소 8자 이상이어야 합니다." };
   }
 
   // 이메일/비밀번호로 로그인
@@ -121,12 +121,12 @@ export async function signInWithEmail(email: string, password: string) {
 
     // 에러 메시지 처리
     if (error.message.includes("Invalid login credentials") || error.message.includes("invalid")) {
-      throw new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+      return { success: false as const, error: "이메일 또는 비밀번호가 올바르지 않습니다." };
     }
     if (error.message.includes("Email not confirmed")) {
-      throw new Error("이메일 인증이 완료되지 않았습니다. 이메일을 확인해주세요.");
+      return { success: false as const, error: "이메일 인증이 완료되지 않았습니다. 이메일을 확인해주세요." };
     }
-    throw new Error(`로그인 실패: ${error.message}`);
+    return { success: false as const, error: `로그인 실패: ${error.message}` };
   }
 
   // 로그인 성공 기록
@@ -262,15 +262,15 @@ export async function signUpWithEmail(email: string, password: string, name: str
   // 유효성 검사
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || !emailRegex.test(email)) {
-    throw new Error("유효한 이메일 주소를 입력해주세요.");
+    return { success: false as const, error: "유효한 이메일 주소를 입력해주세요." };
   }
 
   if (!password || password.length < 8) {
-    throw new Error("비밀번호는 최소 8자 이상이어야 합니다.");
+    return { success: false as const, error: "비밀번호는 최소 8자 이상이어야 합니다." };
   }
 
   if (!name || name.trim().length === 0 || name.length > 100) {
-    throw new Error("이름은 1-100자 사이여야 합니다.");
+    return { success: false as const, error: "이름은 1-100자 사이여야 합니다." };
   }
 
   // 프로덕션 URL 확실하게 가져오기
@@ -292,17 +292,17 @@ export async function signUpWithEmail(email: string, password: string, name: str
   if (error) {
     // 에러 메시지 처리
     if (error.message.includes("already registered") || error.message.includes("already exists")) {
-      throw new Error("이미 가입된 이메일입니다. 로그인해주세요.");
+      return { success: false as const, error: "이미 가입된 이메일입니다. 로그인해주세요." };
     }
     if (error.message.includes("Password")) {
-      throw new Error("비밀번호가 너무 약합니다. 더 강한 비밀번호를 사용해주세요.");
+      return { success: false as const, error: "비밀번호가 너무 약합니다. 더 강한 비밀번호를 사용해주세요." };
     }
-    throw new Error(`회원가입 실패: ${error.message}`);
+    return { success: false as const, error: `회원가입 실패: ${error.message}` };
   }
 
   // 회원가입 성공 (이메일 인증 대기 중)
   return {
-    success: true,
+    success: true as const,
     message: "회원가입이 완료되었습니다. 이메일 인증 링크를 확인해주세요.",
     user: data.user,
   };

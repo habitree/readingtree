@@ -135,6 +135,7 @@ async function NotesHubContent({
 
     return (
       <NotesHubClient
+        isGuest
         notes={paged}
         tags={sampleTags}
         draftCount={0}

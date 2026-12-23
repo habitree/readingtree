@@ -186,10 +186,10 @@ export function GroupBookCardEnhanced({
 
       {/* 리더 액션 (호버) */}
       {isLeader && (
-        <div className="absolute top-0.5 left-0.5 z-10 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute top-0.5 left-0.5 z-10 flex gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           {onEdit && (
             <button
-              className="p-1 rounded-full bg-primary/80 text-primary-foreground shadow-sm"
+              className="p-1.5 rounded-full bg-primary/80 text-primary-foreground shadow-sm"
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }}
               title={t("groups.editBookInfo")}
             >
@@ -198,7 +198,7 @@ export function GroupBookCardEnhanced({
           )}
           {onDelete && (
             <button
-              className="p-1 rounded-full bg-destructive/80 text-destructive-foreground shadow-sm"
+              className="p-1.5 rounded-full bg-destructive/80 text-destructive-foreground shadow-sm"
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }}
               title={t("groups.deleteDesignatedBook")}
             >

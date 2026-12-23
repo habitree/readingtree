@@ -425,10 +425,10 @@ export function NoteFormNew({ bookId }: NoteFormNewProps) {
                     </div>
                     <button
                       type="button"
-                      className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-white flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity shadow-sm z-10"
+                      className="absolute -top-1 -right-1 h-6 w-6 rounded-full bg-destructive text-white flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity shadow-sm z-10"
                       onClick={() => removeImage(index)}
                     >
-                      <X className="h-2.5 w-2.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                     {uploadProgress[index] !== undefined && uploadProgress[index] < 100 && (
                       <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[9px] py-0.5 text-center rounded-b-lg">

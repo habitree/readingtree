@@ -77,13 +77,16 @@ export async function getMonthlyBooksList(
   const start = kstMonthStart(year, month);
   const end = kstMonthEnd(year, month);
 
+  // 게스트는 admin 클라이언트로 샘플 계정을 읽으므로 비공개 기록을 직접 걸러야 한다
+  const notesQuery = supabase
+    .from("notes")
+    .select("book_id, type, content, created_at")
+    .eq("user_id", userId)
+    .gte("created_at", start.toISOString())
+    .lte("created_at", end.toISOString());
+
   const [notesRes, logsRes, userBooksRes] = await Promise.all([
-    supabase
-      .from("notes")
-      .select("book_id, type, content, created_at")
-      .eq("user_id", userId)
-      .gte("created_at", start.toISOString())
-      .lte("created_at", end.toISOString()),
+    isGuest ? notesQuery.eq("is_public", true) : notesQuery,
     supabase
       .from("reading_logs")
       .select("user_book_id, reading_duration_seconds, start_page, end_page, started_at")

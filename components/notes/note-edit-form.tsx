@@ -492,7 +492,7 @@ export function NoteEditForm({ note }: NoteEditFormProps) {
         </div>
 
         {/* 제출 버튼 - 하단 고정 스타일 */}
-        <div className="flex gap-2 pt-4 sticky bottom-0 bg-background pb-4 -mx-1 px-1">
+        <div className="flex gap-2 pt-4 sticky bottom-[var(--mobile-bottom-offset)] lg:bottom-0 z-10 bg-background pb-4 -mx-1 px-1">
           <Button
             type="button"
             variant="outline"

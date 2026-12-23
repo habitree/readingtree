@@ -24,6 +24,7 @@ interface ReadingJourneyProps {
   totalPages: number | null;
   progressNotes: NoteWithBook[];
   detailNotes: NoteWithBook[];
+  isGuest?: boolean;
 }
 
 function formatShortDate(dateStr: string): string {
@@ -53,6 +54,7 @@ export function ReadingJourney({
   totalPages,
   progressNotes,
   detailNotes,
+  isGuest = false,
 }: ReadingJourneyProps) {
   const [showAllLogs, setShowAllLogs] = useState(false);
 
@@ -417,7 +419,7 @@ export function ReadingJourney({
               {detailNotes.length}
             </span>
           </div>
-          <NoteList notes={detailNotes} excludeProgress={false} />
+          <NoteList notes={detailNotes} excludeProgress={false} showDeleteButton={!isGuest} />
         </div>
       )}
     </div>

@@ -72,6 +72,8 @@ export async function computeYearlyRecapForUser(
   supabase: SupabaseClient,
   userId: string,
   year: number,
+  /** 게스트에게 샘플 계정 결산을 보여줄 때 비공개 기록 제외 */
+  publicOnly = false,
 ): Promise<YearlyRecapComputed> {
   const start = kstMonthStart(year, 1).toISOString();
   const end = kstMonthEnd(year, 12).toISOString();
@@ -80,17 +82,18 @@ export async function computeYearlyRecapForUser(
 
   const [noteRows, logRows, completedRows, logActivityRows, prevLogRows, prevNotesRes, prevCompletedRes] =
     await Promise.all([
-      fetchAllPages<NoteRow>((from, to) =>
-        supabase
+      fetchAllPages<NoteRow>((from, to) => {
+        const query = supabase
           .from("notes")
           .select("type, content, created_at, books(id, title, author, cover_image_url)")
           .eq("user_id", userId)
           .gte("created_at", start)
-          .lte("created_at", end)
+          .lte("created_at", end);
+        return (publicOnly ? query.eq("is_public", true) : query)
           .order("created_at")
           .order("id")
-          .range(from, to),
-      ),
+          .range(from, to);
+      }),
       fetchAllPages<LogRow>((from, to) =>
         supabase
           .from("reading_logs")
