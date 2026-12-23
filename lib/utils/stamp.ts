@@ -1,3 +1,5 @@
+import { formatKSTDateTime } from "@/lib/utils/timezone";
+
 /**
  * 이미지에 스탬프(타임스탬프)를 추가하는 유틸리티 함수
  */
@@ -36,7 +38,7 @@ export async function addStampToImage(
       ctx.drawImage(img, 0, 0);
       
       // 타임스탬프 텍스트 포맷팅
-      const formattedDate = formatDateTime(targetTimestamp);
+      const formattedDate = formatKSTDateTime(targetTimestamp);
       
       // 스탬프 스타일 설정
       const fontSize = Math.max(12, Math.min(img.width, img.height) * 0.02);
@@ -123,7 +125,7 @@ export async function addStampToBlob(
       ctx.drawImage(img, 0, 0);
 
       // 타임스탬프 텍스트 포맷팅
-      const formattedDate = formatDateTime(targetTimestamp);
+      const formattedDate = formatKSTDateTime(targetTimestamp);
 
       // 스탬프 스타일 설정
       const fontSize = Math.max(12, Math.min(img.width, img.height) * 0.02);
@@ -195,16 +197,3 @@ export async function addStampToBlob(
     img.src = imageUrl;
   });
 }
-
-/**
- * 날짜와 시간을 YYYY.MM.DD HH:mm 형식으로 변환
- */
-function formatDateTime(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${y}.${m}.${d} ${hh}:${mm}`;
-}
-
