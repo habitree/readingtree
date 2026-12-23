@@ -10,6 +10,7 @@ import { createOgAnonSupabaseClient, createOgServiceSupabaseClient } from "@/lib
 import { buildShareMetadata, buildShareNotFoundMetadata } from "@/lib/og/meta";
 import { ReferralTracker } from "@/components/share/referral-tracker";
 import { PhotoGallery } from "@/components/stamps/photo-gallery";
+import { formatKSTDateTime } from "@/lib/utils/timezone";
 
 /**
  * 스탬프 공개 공유 페이지.
@@ -168,11 +169,7 @@ function formatPace(secondsPerPage: number): string {
 }
 
 function formatDate(iso: string): string {
-  const d = new Date(iso);
-  const y = d.getFullYear();
-  const mo = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${y}.${mo}.${da}`;
+  return formatKSTDateTime(new Date(iso)).slice(0, 10);
 }
 
 export default async function ShareStampPage({

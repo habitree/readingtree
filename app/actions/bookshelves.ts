@@ -147,8 +147,6 @@ export async function createBookshelf(
 
   const supabase = await createServerSupabaseClient();
 
-  console.log("[createBookshelf] 사용자 확인:", { userId: user.id, email: user.email });
-
   // 서재 생성 한도 체크
   const access = await checkFeatureAccess("bookshelf_create", user);
   if (!access.allowed) {

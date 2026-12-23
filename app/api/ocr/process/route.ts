@@ -68,6 +68,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 이 엔드포인트도 직접 호출할 수 있으므로, /api/ocr 의 한도 확인을 거쳐 처리 중으로
+    // 표시된 기록의 저장된 이미지일 때만 진행한다.
+    const { data: target } = await supabase
+      .from("notes")
+      .select("image_url, transcriptions (status)")
+      .eq("id", noteId)
+      .maybeSingle();
+    const targetStatus = [target?.transcriptions].flat()[0]?.status;
+
+    if (!target || target.image_url !== imageUrl || targetStatus !== "processing") {
+      // 상태를 failed 로 바꾸지 않도록 여기서 끝낸다
+      return NextResponse.json({ error: "처리 대기 중인 OCR 요청이 아닙니다." }, { status: 409 });
+    }
+
     // OCR 처리 (Google Cloud Run OCR)
     console.log("[OCR Process] OCR API 호출 시작");
     const rawExtractedText = await extractTextFromImage(imageUrl);

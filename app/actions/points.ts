@@ -14,6 +14,7 @@ import type {
 } from "@/types/points";
 import { POINT_SPEND_COSTS } from "@/types/points";
 import { earnPoints, getKSTToday, getUserPointsRecord } from "@/lib/points/server";
+import { getKSTComponents, toKSTMidnight, getKSTYearMonth, kstMonthStart } from "@/lib/utils/timezone";
 
 /**
  * 사용자 포인트 정보 조회
@@ -69,13 +70,13 @@ export async function getPointsDashboardData(user?: User | null): Promise<Points
       .from("point_transactions")
       .select("final_points")
       .eq("user_id", currentUser.id)
-      .gte("created_at", new Date().toISOString().split("T")[0] + "T00:00:00")
+      .gte("created_at", `${getKSTToday()}T00:00:00+09:00`)
       .gt("final_points", 0),
 
     // 이번 주 획득 포인트
     (() => {
-      const weekStart = new Date();
-      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      const { year, month, day, dayOfWeek } = getKSTComponents(new Date());
+      const weekStart = toKSTMidnight(year, month, day - dayOfWeek);
       return supabase
         .from("point_transactions")
         .select("final_points")
@@ -86,8 +87,8 @@ export async function getPointsDashboardData(user?: User | null): Promise<Points
 
     // 이번 달 획득 포인트
     (() => {
-      const monthStart = new Date();
-      monthStart.setDate(1);
+      const { year, month } = getKSTYearMonth();
+      const monthStart = kstMonthStart(year, month);
       return supabase
         .from("point_transactions")
         .select("final_points")

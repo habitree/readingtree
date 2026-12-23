@@ -6,14 +6,7 @@ import type { NoteWithBook } from "@/types/note";
 import type { User } from "@supabase/supabase-js";
 import { getSampleUserId as getSampleUserIdFromSample } from "./sample";
 import { getCurrentUser } from "./auth";
-import {
-  toKSTDateKey,
-  getKSTToday,
-  toKSTMidnight,
-  getKSTComponents,
-  kstMonthStart,
-  kstMonthEnd,
-} from "@/lib/utils/timezone";
+import { toKSTDateKey, getKSTToday, toKSTMidnight, getKSTComponents, kstMonthStart, kstMonthEnd, getKSTYearMonth } from "@/lib/utils/timezone";
 import { computeCurrentStreak } from "@/lib/utils/streak";
 import { isProgressInLogsEnabled } from "@/lib/feature-flags";
 
@@ -127,7 +120,8 @@ export async function getTimeline(
       `,
         { count: "exact" }
       )
-      .eq("user_id", sampleUserId);
+      .eq("user_id", sampleUserId)
+      .eq("is_public", true);
 
     // 정렬 적용
     if (sortBy === "latest") {
@@ -973,8 +967,6 @@ export async function getMonthlyStats(user?: User | null) {
     authError = fetchedError;
   }
 
-  const now = new Date();
-
   // 게스트 사용자인 경우 샘플 사용자(관리자) 데이터 사용
   let targetUserId: string | null = null;
   let useAdminClient = false;
@@ -993,10 +985,11 @@ export async function getMonthlyStats(user?: User | null) {
   const queryClient = useAdminClient ? createAdminSupabaseClient() : supabase;
 
   // 6개월 쿼리를 모두 준비
+  const kstNow = getKSTYearMonth();
   const monthQueries: Array<{ month: string; query: any }> = [];
   for (let i = 5; i >= 0; i--) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+    const date = kstMonthStart(kstNow.year, kstNow.month - i);
+    const nextMonth = kstMonthStart(kstNow.year, kstNow.month - i + 1);
 
     const query = queryClient
       .from("notes")
@@ -1006,7 +999,7 @@ export async function getMonthlyStats(user?: User | null) {
       .lt("created_at", nextMonth.toISOString());
 
     monthQueries.push({
-      month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+      month: toKSTDateKey(date).slice(0, 7),
       query,
     });
   }

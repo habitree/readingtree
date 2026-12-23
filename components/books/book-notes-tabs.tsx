@@ -8,6 +8,7 @@ import { ReadingTimeTab } from "./reading-time-tab";
 import { ReadingOverviewPanel } from "./reading-overview-panel";
 import { BookEmptyOnboarding } from "./book-empty-onboarding";
 import { Map, FileText, Clock } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { NoteWithBook } from "@/types/note";
 import type { UnifiedRecord } from "@/types/unified-record";
 
@@ -33,6 +34,8 @@ interface BookNotesTabsProps {
   /** 통합 기록 피드(기록 기획 13) — 제공되면 "기록" 탭을 책-스코프 통합 피드로 승격 */
   unifiedRecords?: UnifiedRecord[] | null;
   unifiedNextCursor?: string | null;
+  /** 비로그인 — 로그인이 필요한 독서 시간 조회와 삭제 버튼을 뺀다 */
+  isGuest?: boolean;
 }
 
 /**
@@ -53,6 +56,7 @@ export function BookNotesTabs({
   bookInfo,
   unifiedRecords = null,
   unifiedNextCursor = null,
+  isGuest = false,
 }: BookNotesTabsProps) {
   const showUnified = unifiedRecords != null;
   const progressNotes = notes.filter((n) => n.type === "progress");
@@ -66,21 +70,25 @@ export function BookNotesTabs({
   }
 
   return (
-    <Tabs defaultValue="time" className="w-full">
+    <Tabs defaultValue={isGuest ? "notes" : "time"} className="w-full">
       {/* 3축 통합 요약 (C8) — 시간·진행률·여정 한눈에, 아래 탭이 상세 */}
-      <ReadingOverviewPanel
-        userBookId={userBookId}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        completedCount={completedDates.length}
-        status={status}
-        recordsCount={totalCount}
-      />
-      <TabsList className="grid w-full grid-cols-3 mb-4">
-        <TabsTrigger value="time" className="flex items-center gap-1 text-xs sm:text-sm">
-          <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>독서 시간</span>
-        </TabsTrigger>
+      {!isGuest && (
+        <ReadingOverviewPanel
+          userBookId={userBookId}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          completedCount={completedDates.length}
+          status={status}
+          recordsCount={totalCount}
+        />
+      )}
+      <TabsList className={cn("grid w-full mb-4", isGuest ? "grid-cols-2" : "grid-cols-3")}>
+        {!isGuest && (
+          <TabsTrigger value="time" className="flex items-center gap-1 text-xs sm:text-sm">
+            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>독서 시간</span>
+          </TabsTrigger>
+        )}
         <TabsTrigger value="notes" className="flex items-center gap-1 text-xs sm:text-sm">
           <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           <span>기록</span>
@@ -101,9 +109,11 @@ export function BookNotesTabs({
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="time">
-        <ReadingTimeTab userBookId={userBookId} bookInfo={bookInfo} />
-      </TabsContent>
+      {!isGuest && (
+        <TabsContent value="time">
+          <ReadingTimeTab userBookId={userBookId} bookInfo={bookInfo} />
+        </TabsContent>
+      )}
 
       <TabsContent value="notes">
         {showUnified ? (
@@ -113,7 +123,7 @@ export function BookNotesTabs({
             bookId={userBookId}
           />
         ) : (
-          <NoteList notes={notes} excludeProgress={true} />
+          <NoteList notes={notes} excludeProgress={true} showDeleteButton={!isGuest} />
         )}
       </TabsContent>
 
@@ -126,6 +136,7 @@ export function BookNotesTabs({
           totalPages={totalPages}
           progressNotes={progressNotes}
           detailNotes={detailNotes}
+          isGuest={isGuest}
         />
       </TabsContent>
     </Tabs>

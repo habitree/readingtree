@@ -106,7 +106,7 @@ export function RecordPhotoStrip({ urls, onChange, max = DEFAULT_MAX, disabled }
                 <button
                   type="button"
                   onClick={() => handleRemove(i)}
-                  className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
+                  className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
                   aria-label={`사진 ${i + 1} 제거`}
                 >
                   <X className="h-3 w-3" />

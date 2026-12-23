@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { GuestAlert } from "@/components/ui/guest-alert";
 import { NoteCard } from "@/components/notes/note-card";
 import { UnifiedRecordFeed } from "@/components/records/unified-record-feed";
 import { NotesGroupedView } from "@/components/notes/notes-grouped-view";
@@ -58,6 +59,8 @@ interface NotesHubClientProps {
   /** 통합 기록 피드(기록 기획 13) — 제공되면 "전체" 탭 list 뷰를 피드로 승격 */
   unifiedRecords?: UnifiedRecord[] | null;
   unifiedNextCursor?: string | null;
+  /** 비로그인(세션 만료 포함) — 샘플 기록임을 알리고 삭제 버튼을 숨긴다 */
+  isGuest?: boolean;
 }
 
 /**
@@ -103,6 +106,7 @@ export function NotesHubClient({
   activeTags,
   unifiedRecords = null,
   unifiedNextCursor = null,
+  isGuest = false,
 }: NotesHubClientProps) {
   const { t } = useTranslation();
   const showUnified = unifiedRecords != null;
@@ -193,6 +197,10 @@ export function NotesHubClient({
 
   return (
     <div className="space-y-4">
+      {isGuest && (
+        <GuestAlert variant="compact" message="로그인하지 않아 샘플 기록을 보고 있어요" />
+      )}
+
       {/* Draft 배너 */}
       {activeTab !== "inbox" && <DraftBanner draftCount={draftCount} />}
 
@@ -404,11 +412,11 @@ export function NotesHubClient({
               ))}
             </div>
           ) : activeView === "book" ? (
-            <NotesGroupedView notes={notes} />
+            <NotesGroupedView notes={notes} showDeleteButton={!isGuest} />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {notes.map((note) => (
-                <NoteCard key={note.id} note={note} showDeleteButton />
+                <NoteCard key={note.id} note={note} showDeleteButton={!isGuest} />
               ))}
             </div>
           )}

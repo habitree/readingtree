@@ -5,6 +5,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { earnPoints } from "@/lib/points/server";
 import type { User } from "@supabase/supabase-js";
 import { REFERRAL_LIMITS } from "@/lib/constants/limits";
+import { toKSTDateKey } from "@/lib/utils/timezone";
 
 /**
  * 가입 시 레퍼럴 기록 저장
@@ -87,8 +88,7 @@ export async function grantReferralRewardOnFirstBook(
   if (!referral || referral.book_milestone_granted) return;
 
   // 추천인 월 상한 재확인 (레퍼럴 1건당 가중이 아닌 실 지급 기준)
-  const now = new Date();
-  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  const monthStart = `${toKSTDateKey(new Date()).slice(0, 7)}-01`;
   const { count: referrerMonthlyCount } = await supabase
     .from("referrals")
     .select("id", { count: "exact", head: true })
@@ -156,8 +156,7 @@ export async function grantReferralRewardOnFirstNote(
 
   // 추천인 200P — 월 상한 확인
   if (!referral.referrer_points_granted) {
-    const now = new Date();
-    const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    const monthStart = `${toKSTDateKey(new Date()).slice(0, 7)}-01`;
     const { count } = await supabase
       .from("referrals")
       .select("id", { count: "exact", head: true })

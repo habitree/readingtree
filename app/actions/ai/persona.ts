@@ -16,6 +16,7 @@ import type {
   ReadingStats,
   ActivityTimeDistribution,
 } from "@/types/ai";
+import { kstHour } from "@/lib/utils/timezone";
 
 type UserPersonaRow = Database["public"]["Tables"]["user_personas"]["Row"];
 
@@ -215,7 +216,7 @@ async function analyzeReadingData(userId: string): Promise<PersonaAnalysisResult
   };
 
   notes?.forEach((note: any) => {
-    const hour = new Date(note.created_at).getHours();
+    const hour = kstHour(new Date(note.created_at));
     if (hour >= 6 && hour < 12) {
       activity_time_distribution.morning++;
     } else if (hour >= 12 && hour < 18) {

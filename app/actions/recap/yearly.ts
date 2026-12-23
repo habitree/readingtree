@@ -107,7 +107,7 @@ export async function getYearlyRecapForView(year: number): Promise<YearlyRecapVi
   if (!user) {
     const sampleId = await getSampleUserId();
     if (!sampleId) return null;
-    const computed = await computeYearlyRecapForUser(createAdminSupabaseClient(), sampleId, year);
+    const computed = await computeYearlyRecapForUser(createAdminSupabaseClient(), sampleId, year, true);
     return { status: "ok", year, computed, share: null, userName: null, isGuest: true };
   }
 

@@ -113,6 +113,7 @@ function formatDate(value: string | null): string | null {
       year: "numeric",
       month: "long",
       day: "numeric",
+      timeZone: "Asia/Seoul",
     });
   } catch {
     return null;

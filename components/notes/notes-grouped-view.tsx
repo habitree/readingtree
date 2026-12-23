@@ -11,6 +11,7 @@ import { READTREE_BOOK_ID } from "@/lib/constants/readtree";
 
 interface NotesGroupedViewProps {
   notes: NoteWithBook[];
+  showDeleteButton?: boolean;
 }
 
 interface BookGroup {
@@ -26,7 +27,7 @@ interface BookGroup {
  * 기록을 book_id별로 그룹화하여 표시
  * "메모(책 없음)" 그룹은 하단에
  */
-export function NotesGroupedView({ notes }: NotesGroupedViewProps) {
+export function NotesGroupedView({ notes, showDeleteButton = true }: NotesGroupedViewProps) {
   const groups = useMemo(() => {
     const map = new Map<string, BookGroup>();
 
@@ -120,7 +121,7 @@ export function NotesGroupedView({ notes }: NotesGroupedViewProps) {
           {/* 기록 카드 목록 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {group.notes.map((note) => (
-              <NoteCard key={note.id} note={note} showDeleteButton />
+              <NoteCard key={note.id} note={note} showDeleteButton={showDeleteButton} />
             ))}
           </div>
         </div>

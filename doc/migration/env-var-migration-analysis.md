@@ -185,7 +185,7 @@ const NEW_SUPABASE_SERVICE_ROLE_KEY =
 ```env
 # 마이그레이션 스크립트용 (임시 - 마이그레이션 완료 후 제거)
 NEW_SUPABASE_URL=https://pkdhhtfomhhuiirzurhs.supabase.co
-NEW_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBrZGhodGZvbWhodWlpcnp1cmhzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODYzOTY2MiwiZXhwIjoyMDg0MjE1NjYyfQ.JjYcVJqma1fHXB4SKg-HwchQLzuhaHJ2Yh4zjGksNJ4
+NEW_SUPABASE_SERVICE_ROLE_KEY=<REDACTED>
 ```
 
 ### 옵션 B: 스크립트 수정 (권장)

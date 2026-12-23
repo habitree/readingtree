@@ -124,7 +124,7 @@ export function NoteCard({ note, showDeleteButton = false, onDelete }: NoteCardP
             {/* 우측: 내용 (flex-col로 균등 배치) */}
             <div className="flex-1 min-w-0 p-2.5 sm:p-3 flex flex-col">
               {/* 상단: 타입 아이콘 + 메타 */}
-              <div className="flex items-center justify-between gap-1.5 mb-1">
+              <div className={cn("flex items-center justify-between gap-1.5 mb-1", showDeleteButton && "pr-7")}>
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                   <Icon className="h-3 w-3 shrink-0" />
                   <span className="font-medium">{typeLabel}</span>

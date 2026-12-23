@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { syncGroupBooksToMember } from "./books";
 import { checkGroupAccess } from "./_shared";
@@ -55,7 +56,8 @@ export async function createInviteToken(
  * 토큰으로 그룹 정보 조회 (공개 접근)
  */
 export async function getGroupByInviteToken(token: string) {
-  const supabase = await createServerSupabaseClient();
+  // 토큰을 아는 사람만 조회할 수 있도록 RLS 대신 서버에서 토큰으로 직접 찾는다
+  const supabase = createAdminSupabaseClient();
 
   const { data: inviteToken, error } = await supabase
     .from("group_invite_tokens")
@@ -96,8 +98,9 @@ export async function joinByToken(token: string) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) throw new Error("로그인이 필요합니다.");
 
-  // 토큰 유효성 확인
-  const { data: inviteToken, error: tokenError } = await supabase
+  // 토큰 유효성 확인 — 이후 쓰기는 검증된 토큰을 근거로 admin 이 처리한다
+  const admin = createAdminSupabaseClient();
+  const { data: inviteToken, error: tokenError } = await admin
     .from("group_invite_tokens")
     .select("id, group_id, max_uses, use_count")
     .eq("token", token)
@@ -114,7 +117,7 @@ export async function joinByToken(token: string) {
   }
 
   // 이미 멤버인지 확인
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from("group_members")
     .select("id, status")
     .eq("group_id", inviteToken.group_id)
@@ -126,13 +129,16 @@ export async function joinByToken(token: string) {
       return { success: true, groupId: inviteToken.group_id, alreadyMember: true };
     }
     // pending 상태면 approved로 변경
-    await supabase
+    const { error: approveError } = await admin
       .from("group_members")
       .update({ status: "approved" })
       .eq("id", existing.id);
+    if (approveError) {
+      throw new Error("그룹 가입에 실패했습니다.");
+    }
   } else {
     // 토큰 초대는 자동 승인
-    const { error: joinError } = await supabase
+    const { error: joinError } = await admin
       .from("group_members")
       .insert({
         group_id: inviteToken.group_id,
@@ -147,7 +153,7 @@ export async function joinByToken(token: string) {
   }
 
   // use_count 증가
-  await supabase
+  await admin
     .from("group_invite_tokens")
     .update({ use_count: inviteToken.use_count + 1 })
     .eq("id", inviteToken.id);

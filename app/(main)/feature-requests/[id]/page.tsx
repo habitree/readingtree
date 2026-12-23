@@ -20,10 +20,11 @@ import {
 import { getCachedCurrentUser } from "@/lib/cached";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ArrowLeft, Pin, Pencil, Trash2, MessageCircle } from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getFeatureAreaBreadcrumb } from "@/lib/constants/feature-area-tree";
+import { formatKSTDateTime } from "@/lib/utils/timezone";
 
 interface PageProps {
   params: Promise<{
@@ -143,9 +144,7 @@ export default async function FeatureRequestDetailPage({ params }: PageProps) {
                 <span>{userName}</span>
                 <span>•</span>
                 <span>
-                  {format(new Date(request.created_at), "yyyy.MM.dd HH:mm", {
-                    locale: ko,
-                  })}
+                  {formatKSTDateTime(new Date(request.created_at))}
                 </span>
                 {request.updated_at !== request.created_at && (
                   <>

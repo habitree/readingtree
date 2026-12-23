@@ -153,6 +153,14 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
     setIsJoining(true);
     try {
       const result = await joinGroup(group.id, joinMessage.trim() || undefined);
+      if (!result.success) {
+        if (isUpgradeLimitError(result.error)) {
+          showUpgradeModal({ feature: "모임", message: result.error });
+        } else {
+          toast.error(result.error);
+        }
+        return;
+      }
       toast.success(
         result.autoApproved
           ? t("groups.joinedGroup")
@@ -162,12 +170,7 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
       setJoinMessage("");
       router.refresh();
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : t("groups.joinFailed");
-      if (isUpgradeLimitError(errorMsg)) {
-        showUpgradeModal({ feature: "모임", message: errorMsg });
-      } else {
-        toast.error(errorMsg);
-      }
+      toast.error(error instanceof Error ? error.message : t("groups.joinFailed"));
     } finally {
       setIsJoining(false);
     }
@@ -183,6 +186,10 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
     setIsJoining(true);
     try {
       const result = await joinGroup(group.id);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(
         result.autoApproved
           ? t("groups.joinedGroup")

@@ -12,7 +12,6 @@ import { getUserTagsWithCount } from "@/app/actions/notes";
 import { getUserReadingTimeStats } from "@/app/actions/progress";
 import {
   getSamplePersonaDashboardData,
-  getSampleReadingStats,
   getSampleMonthlyStats,
   getSampleWeeklyProgress,
   getSampleGoalProgress,
@@ -67,7 +66,7 @@ export default async function StatsPage({
   const [readingStats, monthlyStats, weeklyProgress, goalProgress, topTags, dailyRecords, personaData, readingTimeStats] =
     isGuest
       ? await Promise.all([
-          getSampleReadingStats(),
+          getReadingStats(null),
           getSampleMonthlyStats(),
           getSampleWeeklyProgress(),
           getSampleGoalProgress(),
@@ -108,6 +107,7 @@ export default async function StatsPage({
         persona={personaData.persona}
         needsAnalysis={personaData.needsAnalysis}
         analysisAge={personaData.analysisAge ?? 0}
+        isGuest={isGuest}
       />
       <ReadingStats persona={personaData.persona} />
 

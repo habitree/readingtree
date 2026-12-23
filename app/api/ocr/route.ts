@@ -86,7 +86,11 @@ export async function POST(request: NextRequest) {
       .eq("id", noteId)
       .maybeSingle();
 
-    if (!noteRow || noteRow.image_url !== imageUrl) {
+    if (
+      !noteRow ||
+      noteRow.image_url !== imageUrl ||
+      !imageUrl.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/`)
+    ) {
       return NextResponse.json(
         { error: "이미지 URL이 노트와 일치하지 않습니다." },
         { status: 400 }

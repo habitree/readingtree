@@ -13,12 +13,13 @@ interface NoteListProps {
   isLoading?: boolean;
   excludeProgress?: boolean;  // progress 타입 제외 옵션
   bookId?: string;  // 책별 기록 목록일 때 빈 상태 링크용
+  showDeleteButton?: boolean;
 }
 
 /**
  * 기록 목록 컴포넌트
  */
-export function NoteList({ notes, isLoading, excludeProgress = false, bookId }: NoteListProps) {
+export function NoteList({ notes, isLoading, excludeProgress = false, bookId, showDeleteButton = true }: NoteListProps) {
   const { t } = useTranslation();
 
   if (isLoading) {
@@ -50,7 +51,7 @@ export function NoteList({ notes, isLoading, excludeProgress = false, bookId }: 
   return (
     <div className={grids.noteList}>
       {filteredNotes.map((note) => (
-        <NoteCard key={note.id} note={note} showDeleteButton={true} />
+        <NoteCard key={note.id} note={note} showDeleteButton={showDeleteButton} />
       ))}
     </div>
   );

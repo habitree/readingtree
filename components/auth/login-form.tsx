@@ -51,8 +51,12 @@ export function LoginForm() {
   const onSubmit = async (data: LoginFormValues) => {
     try {
       setIsLoading("email");
-      await signInWithEmail(data.email, data.password);
-      // redirect()가 성공하면 여기까지 도달하지 않음
+      // 성공하면 redirect() 되므로, 값이 돌아오면 실패 사유다
+      const result = await signInWithEmail(data.email, data.password);
+      if (result && !result.success) {
+        setIsLoading(null);
+        toast.error(result.error);
+      }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
 

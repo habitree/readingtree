@@ -157,7 +157,7 @@ export async function getRecapForView(year: number, month: number): Promise<Reca
     const sampleId = await getSampleUserId();
     if (!sampleId) return null;
     const admin = createAdminSupabaseClient();
-    const computed = await computeRecapForUser(admin, sampleId, year, month);
+    const computed = await computeRecapForUser(admin, sampleId, year, month, true);
     return { year, month, computed, share: null, isGuest: true };
   }
 

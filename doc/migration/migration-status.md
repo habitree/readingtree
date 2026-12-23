@@ -88,7 +88,7 @@ ON user_books USING gin (completed_dates);
 ```powershell
 cd c:\Users\N100274\OneDrive\2.PJT\readingtree_v4.0.0
 $env:NEXT_PUBLIC_SUPABASE_URL="https://tpourpuxuqsorohlydug.supabase.co"
-$env:SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwb3VycHV4dXFzb3JvaGx5ZHVnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NjcyNjYzNCwiZXhwIjoyMDgyMzAyNjM0fQ.5sX3qTz_dDNFO7bVU-kBE-QKDa-oWGiR1dCaSIvQl84"
+$env:SUPABASE_SERVICE_ROLE_KEY="<REDACTED>"
 node scripts/migrate-supabase-data.js
 ```
 
@@ -98,7 +98,7 @@ Storage 이관 스크립트 재실행 (이미 이관된 파일은 자동 건너�
 ```powershell
 cd c:\Users\N100274\OneDrive\2.PJT\readingtree_v4.0.0
 $env:NEXT_PUBLIC_SUPABASE_URL="https://tpourpuxuqsorohlydug.supabase.co"
-$env:SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwb3VycHV4dXFzb3JvaGx5ZHVnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NjcyNjYzNCwiZXhwIjoyMDgyMzAyNjM0fQ.5sX3qTz_dDNFO7bVU-kBE-QKDa-oWGiR1dCaSIvQl84"
+$env:SUPABASE_SERVICE_ROLE_KEY="<REDACTED>"
 node scripts/migrate-supabase-storage.js
 ```
 
