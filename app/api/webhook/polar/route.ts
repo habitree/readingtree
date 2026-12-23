@@ -84,8 +84,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "주문 없음" }, { status: 404 });
     }
 
-    // 이미 처리된 주문
-    if (dbOrder.status === "confirmed") {
+    // 이미 처리된 주문 — 확정됐어도 포인트가 아직이면(직전 충전 실패 후 재전송) 계속 진행한다.
+    // 중복 충전은 charge_payment_points 가 points_charged_at 으로 막는다.
+    if (
+      dbOrder.status === "cancelled" ||
+      (dbOrder.status === "confirmed" && dbOrder.points_charged_at)
+    ) {
       return NextResponse.json({ received: true, already_processed: true }, { status: 202 });
     }
 
@@ -140,12 +144,12 @@ export async function POST(request: Request) {
       }
     );
 
-    if (chargeError) {
+    if (chargeError || !chargeResult?.success) {
       await supabase.from("payment_history").insert({
         order_id: orderId,
         user_id: userId,
         event_type: "payment_failed",
-        payload: { error: "charge_payment_points 실패", detail: chargeError.message },
+        payload: { error: "charge_payment_points 실패", detail: chargeError?.message ?? chargeResult?.error },
       });
       return NextResponse.json({ error: "포인트 충전 실패" }, { status: 500 });
     }
@@ -175,6 +179,17 @@ export async function POST(request: Request) {
     const userId = metadata.user_id as string | undefined;
 
     if (orderId && userId) {
+      const { data: dbOrder, error: orderError } = await supabase
+        .from("payment_orders")
+        .select("points, bonus_points, first_purchase_bonus")
+        .eq("order_id", orderId)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (orderError || !dbOrder) {
+        return NextResponse.json({ error: "주문 없음" }, { status: 404 });
+      }
+
       // 주문 취소 처리
       await supabase
         .from("payment_orders")
@@ -182,10 +197,16 @@ export async function POST(request: Request) {
         .eq("order_id", orderId);
 
       // 포인트 회수
-      await supabase.rpc("refund_payment_points", {
+      const { data: refundResult, error: refundError } = await supabase.rpc("refund_payment_points", {
         p_order_id: orderId,
         p_user_id: userId,
+        p_total_points: dbOrder.points + dbOrder.bonus_points + dbOrder.first_purchase_bonus,
       });
+
+      if (refundError || !refundResult?.success) {
+        console.error("[webhook/polar] 포인트 회수 실패", refundError?.message ?? refundResult?.error);
+        return NextResponse.json({ error: "포인트 회수 실패" }, { status: 500 });
+      }
 
       await supabase.from("payment_history").insert({
         order_id: orderId,
