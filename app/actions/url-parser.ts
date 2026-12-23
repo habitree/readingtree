@@ -1,5 +1,7 @@
 "use server";
 
+import { getCurrentUser } from "@/app/actions/auth";
+import { fetchPublicUrl } from "@/lib/utils/safe-fetch";
 import type { SourceType } from "@/types/note";
 
 export interface UrlMetadata {
@@ -27,6 +29,7 @@ function detectSourceType(url: string): SourceType {
  */
 export async function parseUrlMetadata(url: string): Promise<UrlMetadata> {
   const sourceType = detectSourceType(url);
+  if (!(await getCurrentUser())) return { title: url, sourceType };
 
   if (sourceType === "youtube") {
     try {
@@ -61,7 +64,7 @@ export async function parseUrlMetadata(url: string): Promise<UrlMetadata> {
 
   // 아티클 (기타 URL): og:title / <title> 파싱
   try {
-    const res = await fetch(url, {
+    const res = await fetchPublicUrl(url, {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (compatible; ReadTreeBot/1.0; +https://readtree.app)",

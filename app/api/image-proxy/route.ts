@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// 다른 Supabase 프로젝트의 파일은 받지 않는다 (운영 도메인으로 임의 콘텐츠가 노출되는 것 방지)
+const OWN_STORAGE_HOST = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
+
 const ALLOWED_DOMAINS = [
-  "supabase.co",
+  OWN_STORAGE_HOST,
   "bookthumb-phinf.pstatic.net",
   "shopping-phinf.pstatic.net",
   "image.aladin.co.kr",
@@ -14,9 +17,13 @@ const ALLOWED_DOMAINS = [
   "contents.kyobobook.co.kr",
 ];
 
+// SVG 는 스크립트를 담을 수 있어 제외
+const ALLOWED_CONTENT_TYPE = /^image\/(jpe?g|png|webp|gif|avif)\b/i;
+
 function isDomainAllowed(url: string): boolean {
   try {
-    const { hostname } = new URL(url);
+    const { hostname, protocol } = new URL(url);
+    if (protocol !== "https:") return false;
     return ALLOWED_DOMAINS.some(
       (d) => hostname === d || hostname.endsWith(`.${d}`)
     );
@@ -39,7 +46,13 @@ export async function GET(request: NextRequest) {
   try {
     const response = await fetch(url, {
       headers: { "User-Agent": "ReadingTree/1.0" },
+      signal: AbortSignal.timeout(10_000),
     });
+
+    // 허용 도메인이 다른 곳으로 리다이렉트한 경우 차단
+    if (!isDomainAllowed(response.url)) {
+      return new NextResponse("Domain not allowed", { status: 403 });
+    }
 
     if (!response.ok) {
       return new NextResponse("Failed to fetch image", {
@@ -49,11 +62,15 @@ export async function GET(request: NextRequest) {
 
     const contentType =
       response.headers.get("content-type") || "image/jpeg";
+    if (!ALLOWED_CONTENT_TYPE.test(contentType)) {
+      return new NextResponse("Unsupported content type", { status: 415 });
+    }
     const buffer = await response.arrayBuffer();
 
     return new NextResponse(buffer, {
       headers: {
         "Content-Type": contentType,
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "public, max-age=2678400, immutable",
         "Access-Control-Allow-Origin": "*",
       },

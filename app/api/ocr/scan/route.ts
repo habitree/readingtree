@@ -19,7 +19,7 @@ import { spendPoints } from "@/lib/points/server";
  */
 export const maxDuration = 60;
 
-const STORAGE_PUBLIC_MARKER = "/storage/v1/object/public/images/";
+const STORAGE_PUBLIC_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/`;
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -78,7 +78,8 @@ export async function POST(request: NextRequest) {
     // 남용 방지: 본인 스토리지 폴더 경로의 이미지만 허용
     // 업로드 경로 형식: .../public/images/{photos|transcriptions}/{userId}/{file}
     const ownsImage =
-      imageUrl.includes(STORAGE_PUBLIC_MARKER) && imageUrl.includes(`/${user.id}/`);
+      imageUrl.startsWith(STORAGE_PUBLIC_PREFIX) &&
+      imageUrl.slice(STORAGE_PUBLIC_PREFIX.length).split("/")[1] === user.id;
     if (!ownsImage) {
       return NextResponse.json(
         { error: "본인이 업로드한 이미지만 처리할 수 있습니다." },

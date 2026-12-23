@@ -22,6 +22,20 @@ interface TokenCache {
 let tokenCache: TokenCache | null = null;
 
 /**
+ * 서비스 계정 키 JSON 파싱.
+ * 환경 변수에 붙여넣을 때 private_key 안의 \\n 이 실제 줄바꿈으로 바뀌면 JSON 이 깨지므로 되돌린다.
+ */
+export function parseServiceAccountKey(raw: string) {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return JSON.parse(
+      raw.replace(/"(?:[^"\\]|\\[\s\S])*"/g, (str) => str.replace(/\r?\n/g, "\\n")),
+    );
+  }
+}
+
+/**
  * Cloud Run OCR 인증 토큰 가져오기
  * 동적으로 토큰을 생성하거나 캐시된 토큰을 반환
  * @returns 인증 토큰
@@ -40,7 +54,6 @@ async function getAuthToken(): Promise<string | null> {
   console.log("[Cloud Run OCR] 서비스 계정 키 확인:", {
     hasServiceAccountKey: !!serviceAccountKey,
     keyLength: serviceAccountKey?.length || 0,
-    keyPreview: serviceAccountKey ? serviceAccountKey.substring(0, 50) + "..." : null,
   });
   
   if (serviceAccountKey) {
@@ -56,13 +69,7 @@ async function getAuthToken(): Promise<string | null> {
       // 서비스 계정 키 파싱
       let credentials;
       try {
-        credentials = typeof serviceAccountKey === 'string' 
-          ? JSON.parse(serviceAccountKey) 
-          : serviceAccountKey;
-        console.log("[Cloud Run OCR] 서비스 계정 키 파싱 성공:", {
-          projectId: credentials.project_id,
-          clientEmail: credentials.client_email,
-        });
+        credentials = parseServiceAccountKey(serviceAccountKey);
       } catch (parseError) {
         const parseErrorMessage = parseError instanceof Error ? parseError.message : "알 수 없는 오류";
         console.error("[Cloud Run OCR] 서비스 계정 키 파싱 실패:", parseErrorMessage);
