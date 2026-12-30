@@ -23,7 +23,7 @@
 
 | 기술 | 버전 | 용도 |
 |------|------|------|
-| **Next.js** | 15.x | React 프레임워크 (App Router) |
+| **Next.js** | 16.x | React 프레임워크 (App Router) |
 | **React** | 19.x | UI 라이브러리 |
 | **TypeScript** | 5.x | 타입 안전성 |
 | **Tailwind CSS** | 3.x | 스타일링 |

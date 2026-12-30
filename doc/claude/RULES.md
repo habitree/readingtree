@@ -10,7 +10,7 @@
 | 항목 | 규칙 |
 |------|------|
 | **응답 언어** | 항상 한국어로 응답 |
-| **프레임워크** | Next.js 15 (App Router) + Supabase |
+| **프레임워크** | Next.js 16 (App Router) + Supabase |
 | **배포** | Vercel |
 | **LLM API** | Gemini API |
 | **설명 방식** | 비개발자도 이해하기 쉽게 친절하게 |
