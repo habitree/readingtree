@@ -19,6 +19,7 @@ export interface GroupEvent {
   ends_at: string | null;
   location: string | null;
   online_url: string | null;
+  image_urls: string[];
 }
 
 /** 입력 폼의 KST 날짜("YYYY-MM-DD")와 시각("HH:mm") → UTC Date. 형식이 틀리거나 없는 날짜면 null */

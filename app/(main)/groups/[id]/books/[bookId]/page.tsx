@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getGroupDetail, getGroupBookNotes } from "@/app/actions/groups";
+import { getGroupDetail, getGroupBookNotes, getGroupFreeBooks } from "@/app/actions/groups";
 import { getBook } from "@/app/actions/books";
 import { getCachedCurrentUser } from "@/lib/cached";
 import { isValidUUID, sanitizeErrorForLogging } from "@/lib/utils/validation";
@@ -56,8 +56,12 @@ export default async function GroupBookDetailPage({
     (gb: any) => gb.book_id === resolvedParams.bookId
   );
 
+  // 지정도서가 아니면 자유도서(멤버가 올린 책)인지 확인한다
   if (!groupBookEntry) {
-    notFound();
+    const freeBooks = await getGroupFreeBooks(resolvedParams.id).catch(() => []);
+    if (!freeBooks.some((fb) => fb.bookId === resolvedParams.bookId)) {
+      notFound();
+    }
   }
 
   return (
@@ -75,8 +79,8 @@ export default async function GroupBookDetailPage({
         book={book}
         currentUserId={currentUser?.id}
         isGroupBook={!!groupBookEntry}
-        leaderDescription={groupBookEntry.description || null}
-        leaderLinks={Array.isArray(groupBookEntry.links) ? groupBookEntry.links : []}
+        leaderDescription={groupBookEntry?.description || null}
+        leaderLinks={Array.isArray(groupBookEntry?.links) ? groupBookEntry.links : []}
       />
     </Suspense>
   );

@@ -341,7 +341,7 @@ export async function getShareableNotes(groupId: string, bookId: string) {
 }
 
 /**
- * 모든 지정도서에 대해 공유 가능한 내 기록 일괄 조회
+ * 모든 지정도서와 내가 올린 자유도서에 대해 공유 가능한 내 기록 일괄 조회
  * 다이얼로그에서 한번에 모든 책의 공유 가능 기록을 보여주기 위해 사용
  */
 export async function getShareableNotesForAllBooks(groupId: string) {
@@ -384,11 +384,47 @@ export async function getShareableNotesForAllBooks(groupId: string) {
     .eq("group_id", groupId)
     .order("created_at", { ascending: false });
 
-  if (gbError || !groupBooks || groupBooks.length === 0) {
+  if (gbError) {
     return [];
   }
 
-  const bookIds = groupBooks.map((gb) => gb.book_id);
+  // 내가 올린 자유도서 (본인 서재 행이라 사용자 권한으로 읽힌다)
+  const { data: myFreeBooks } = await supabase
+    .from("group_shared_books")
+    .select(`
+      user_books!inner (
+        user_id,
+        book_id,
+        books (
+          id,
+          title,
+          author,
+          cover_image_url
+        )
+      )
+    `)
+    .eq("group_id", groupId)
+    .eq("user_books.user_id", user.id);
+
+  type ShareableBook = { id: string; title: string; author: string | null; cover_image_url: string | null };
+  const targetBooks: { book_id: string; books: ShareableBook }[] = (groupBooks ?? []).map((gb) => ({
+    book_id: gb.book_id,
+    books: (gb.books as unknown) as ShareableBook,
+  }));
+  const designatedIds = new Set(targetBooks.map((tb) => tb.book_id));
+  for (const row of (myFreeBooks ?? []) as unknown as { user_books: { book_id: string; books: ShareableBook | null } | null }[]) {
+    const userBook = row.user_books;
+    if (userBook?.books && !designatedIds.has(userBook.book_id)) {
+      designatedIds.add(userBook.book_id);
+      targetBooks.push({ book_id: userBook.book_id, books: userBook.books });
+    }
+  }
+
+  if (targetBooks.length === 0) {
+    return [];
+  }
+
+  const bookIds = targetBooks.map((tb) => tb.book_id);
 
   // 이미 공유된 기록 ID 조회
   const { data: sharedNotes } = await supabase
@@ -425,10 +461,10 @@ export async function getShareableNotesForAllBooks(groupId: string) {
   const unsharedNotes = (myNotes || []).filter((n) => !sharedNoteIds.has(n.id));
 
   // 책별로 그룹화하여 반환
-  return groupBooks.map((gb) => ({
-    bookId: gb.book_id,
-    book: (gb.books as unknown) as { id: string; title: string; author: string | null; cover_image_url: string | null },
-    notes: unsharedNotes.filter((n) => n.book_id === gb.book_id),
+  return targetBooks.map((tb) => ({
+    bookId: tb.book_id,
+    book: tb.books,
+    notes: unsharedNotes.filter((n) => n.book_id === tb.book_id),
   }));
 }
 

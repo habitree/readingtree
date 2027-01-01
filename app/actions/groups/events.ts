@@ -6,9 +6,10 @@ import { checkGroupAccess } from "./_shared";
 import { kstInputToDate, buildEventIcs, type GroupEvent } from "@/lib/utils/group-event";
 import { getAppUrl } from "@/lib/utils/url";
 import { isValidUUID } from "@/lib/utils/validation";
+import { normalizeImageUrls } from "@/lib/utils/group-post";
 
 const EVENT_COLUMNS =
-  "id, group_id, created_by, title, description, starts_at, ends_at, location, online_url";
+  "id, group_id, created_by, title, description, starts_at, ends_at, location, online_url, image_urls";
 
 export interface GroupEventInput {
   title: string;
@@ -21,6 +22,7 @@ export interface GroupEventInput {
   location?: string;
   onlineUrl?: string;
   description?: string;
+  imageUrls?: string[];
 }
 
 function toEventRow(input: GroupEventInput) {
@@ -56,6 +58,7 @@ function toEventRow(input: GroupEventInput) {
     ends_at: endsAt ? endsAt.toISOString() : null,
     location,
     online_url: onlineUrl,
+    image_urls: normalizeImageUrls(input.imageUrls, process.env.NEXT_PUBLIC_SUPABASE_URL),
   };
 }
 

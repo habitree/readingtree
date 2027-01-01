@@ -1186,3 +1186,89 @@ export async function unlinkGroupBookshelf(
 
   revalidatePath("/bookshelves");
 }
+
+export interface GroupFreeBook {
+  id: string;
+  userBookId: string;
+  bookId: string;
+  title: string;
+  author: string | null;
+  coverImageUrl: string | null;
+  sharedAt: string | null;
+  owner: { id: string; name: string | null; avatarUrl: string | null };
+  isMine: boolean;
+  /** 이 책으로 모임에 공유된 기록 수 */
+  noteCount: number;
+}
+
+/**
+ * 모임 자유도서 목록 (승인된 멤버·리더) — 멤버가 자기 서재에서 올린 책.
+ *
+ * user_books 조회 정책은 본인 행만 허용해 사용자 권한으로는 다른 멤버가 올린 책이
+ * 보이지 않는다. 멤버인지 먼저 확인한 뒤 admin 클라이언트로 읽고, 책 제목·저자·표지와
+ * 올린 사람 이름만 내보낸다(독서 상태·메모 등 개인 서재 정보는 내보내지 않는다).
+ */
+export async function getGroupFreeBooks(groupId: string): Promise<GroupFreeBook[]> {
+  const supabase = await createServerSupabaseClient();
+  const { user } = await checkGroupAccess(supabase, groupId, "member");
+
+  const admin = createAdminSupabaseClient();
+  const { data: shared, error } = await admin
+    .from("group_shared_books")
+    .select("id, user_book_id, shared_at, user_books(user_id, book_id, books(title, author, cover_image_url))")
+    .eq("group_id", groupId)
+    .order("shared_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`자유도서 조회 실패: ${error.message}`);
+  }
+
+  type SharedRow = {
+    id: string;
+    user_book_id: string;
+    shared_at: string | null;
+    user_books: {
+      user_id: string;
+      book_id: string;
+      books: { title: string; author: string | null; cover_image_url: string | null } | null;
+    } | null;
+  };
+  const rows = ((shared ?? []) as unknown as SharedRow[]).filter(
+    (row) => row.user_books?.books
+  );
+  if (rows.length === 0) return [];
+
+  const ownerIds = [...new Set(rows.map((row) => row.user_books!.user_id))];
+  const [ownersResult, notesResult] = await Promise.all([
+    admin.from("users").select("id, name, avatar_url").in("id", ownerIds),
+    admin.from("group_notes").select("notes(book_id)").eq("group_id", groupId),
+  ]);
+
+  const owners = new Map((ownersResult.data ?? []).map((owner) => [owner.id, owner]));
+  const noteCounts = new Map<string, number>();
+  for (const row of (notesResult.data ?? []) as unknown as { notes: { book_id: string } | null }[]) {
+    const bookId = row.notes?.book_id;
+    if (bookId) noteCounts.set(bookId, (noteCounts.get(bookId) ?? 0) + 1);
+  }
+
+  return rows.map((row) => {
+    const userBook = row.user_books!;
+    const owner = owners.get(userBook.user_id);
+    return {
+      id: row.id,
+      userBookId: row.user_book_id,
+      bookId: userBook.book_id,
+      title: userBook.books!.title,
+      author: userBook.books!.author,
+      coverImageUrl: userBook.books!.cover_image_url,
+      sharedAt: row.shared_at,
+      owner: {
+        id: userBook.user_id,
+        name: owner?.name ?? null,
+        avatarUrl: owner?.avatar_url ?? null,
+      },
+      isMine: userBook.user_id === user.id,
+      noteCount: noteCounts.get(userBook.book_id) ?? 0,
+    };
+  });
+}
