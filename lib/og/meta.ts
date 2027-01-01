@@ -10,7 +10,8 @@ export type ShareMetaKind =
   | "report"
   | "recap"
   | "yearly-recap"
-  | "reading-time";
+  | "reading-time"
+  | "group";
 
 const KIND_LABEL: Record<ShareMetaKind, string> = {
   note: "독서 기록",
@@ -21,6 +22,7 @@ const KIND_LABEL: Record<ShareMetaKind, string> = {
   recap: "월간 독서결산",
   "yearly-recap": "연간 독서결산",
   "reading-time": "독서 시간",
+  group: "독서모임",
 };
 
 interface BuildShareMetadataInput {

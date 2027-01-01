@@ -31,7 +31,9 @@ import {
   deleteGroup,
 } from "@/app/actions/groups";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Trash2, AlertTriangle, Copy, Check, Link as LinkIcon, Globe, ShieldCheck, Lock } from "lucide-react";
+import { ArrowLeft, Loader2, Trash2, AlertTriangle, Copy, Check, Link as LinkIcon, Globe, ShieldCheck, Lock, CalendarDays } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { copyShareLink } from "@/lib/share/share-channels";
 import { useTranslation } from "@/lib/i18n";
 import { InviteLinkDialog } from "@/components/groups/invite-link-dialog";
 import { typography, spacing } from "@/lib/design-tokens";
@@ -86,6 +88,8 @@ export default function GroupSettingsPage({ params }: PageProps) {
     joinType: "approval" as JoinType,
   });
   const [isCopied, setIsCopied] = useState(false);
+  const [calendarPublic, setCalendarPublic] = useState(false);
+  const [isSavingCalendarPublic, setIsSavingCalendarPublic] = useState(false);
 
   // 파라미터 및 데이터 로드
   useEffect(() => {
@@ -100,6 +104,7 @@ export default function GroupSettingsPage({ params }: PageProps) {
           description: group.description || "",
           joinType: (group.join_type as JoinType) || (group.is_public ? "open" : "approval"),
         });
+        setCalendarPublic(!!group.calendar_public);
       } catch (err) {
         console.error("모임 설정 로드 오류:", err);
         setError(err instanceof Error ? err.message : t("groups.groupLoadError"));
@@ -145,6 +150,29 @@ export default function GroupSettingsPage({ params }: PageProps) {
       console.error("링크 복사 오류:", err);
       toast.error(t("groups.inviteLinkCopyFailed"));
     }
+  };
+
+  const handleCalendarPublicChange = async (checked: boolean) => {
+    if (!groupId) return;
+
+    setIsSavingCalendarPublic(true);
+    try {
+      await updateGroup(groupId, { calendarPublic: checked });
+      setCalendarPublic(checked);
+      toast.success(t("groups.groupSaveSuccess"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("groups.groupSaveFailed"));
+    } finally {
+      setIsSavingCalendarPublic(false);
+    }
+  };
+
+  const handleCopyCalendarLink = async () => {
+    if (!groupId) return;
+
+    const ok = await copyShareLink(`${getAppUrl()}/share/groups/${groupId}`);
+    if (ok) toast.success(t("groups.shareLinkCopied"));
+    else toast.error(t("groups.inviteLinkCopyFailed"));
   };
 
   const handleDelete = async () => {
@@ -362,6 +390,46 @@ export default function GroupSettingsPage({ params }: PageProps) {
           <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
             {groupId && <InviteLinkDialog groupId={groupId} />}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* 일정 공개 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CalendarDays className="h-5 w-5" />
+            {t("groups.calendarPublicLabel")}
+          </CardTitle>
+          <CardDescription>{t("groups.calendarPublicDesc")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex items-center gap-3">
+            <Switch
+              id="calendar-public"
+              checked={calendarPublic}
+              disabled={isSavingCalendarPublic}
+              onCheckedChange={handleCalendarPublicChange}
+            />
+            <Label htmlFor="calendar-public">{t("groups.calendarPublicLabel")}</Label>
+          </div>
+          {calendarPublic && groupId && (
+            <div className="flex gap-2">
+              <Input
+                readOnly
+                value={`${getAppUrl()}/share/groups/${groupId}`}
+                className="font-mono text-sm"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCopyCalendarLink}
+                className="shrink-0"
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                {t("groups.calendarPublicCopy")}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

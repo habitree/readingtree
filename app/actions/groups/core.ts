@@ -484,6 +484,7 @@ export async function updateGroup(
     joinType?: "open" | "approval" | "private";
     content?: string | null;
     links?: { title: string; url: string }[] | null;
+    calendarPublic?: boolean;
   }
 ): Promise<{ success: boolean }> {
   const supabase = await createServerSupabaseClient();
@@ -539,6 +540,10 @@ export async function updateGroup(
 
   if (data.links !== undefined) {
     updateData.links = data.links || [];
+  }
+
+  if (data.calendarPublic !== undefined) {
+    updateData.calendar_public = data.calendarPublic;
   }
 
   if (Object.keys(updateData).length === 0) {
@@ -632,4 +637,24 @@ export async function getGroupForSettings(groupId: string) {
   }
 
   return group;
+}
+
+/**
+ * 링크 미리보기(메타·OG)용 모임 요약. 비로그인 포함 누구나 읽는다.
+ * 비공개(private) 모임은 내주지 않는다 — 게스트 상세 조회와 같은 기준.
+ */
+export async function getGroupShareMeta(
+  groupId: string
+): Promise<{ name: string; description: string | null } | null> {
+  const adminSupabase = createAdminSupabaseClient();
+  const { data: group, error } = await adminSupabase
+    .from("groups")
+    .select("name, description, join_type")
+    .eq("id", groupId)
+    .maybeSingle();
+
+  if (error || !group || group.join_type === "private") {
+    return null;
+  }
+  return { name: group.name, description: group.description };
 }
