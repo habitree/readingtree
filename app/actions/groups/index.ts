@@ -6,7 +6,7 @@ export type { MemberRole, MemberStatus, JoinType, GroupAccessResult, SupabaseCli
 export { checkGroupAccess, updateGroupActivityStats, getWeekStart } from "./_shared";
 
 // Core group operations
-export { createGroup, getGroups, getPublicGroups, getGroupDetail, updateGroup, deleteGroup, getGroupForSettings } from "./core";
+export { createGroup, getGroups, getPublicGroups, getGroupDetail, updateGroup, deleteGroup, getGroupForSettings, getGroupShareMeta } from "./core";
 
 // Member management
 export { joinGroup, approveMember, rejectMember, removeMember, leaveGroup, getPendingMembers, transferLeadership, updateMemberRole, getGroupMembershipStats, approveAllPendingMembers } from "./members";
@@ -16,6 +16,10 @@ export { addGroupBook, addGroupBooks, getGroupBooks, getGroupBooksWithUserStatus
 
 // Book bundles
 export { createGroupBookBundle, updateGroupBookBundle, deleteGroupBookBundle, getGroupBookBundles } from "./bundles";
+
+// Events
+export { getGroupEvents, createGroupEvent, updateGroupEvent, deleteGroupEvent, getPublicGroupCalendar } from "./events";
+export type { GroupEventInput, PublicGroupCalendar } from "./events";
 
 // Note sharing
 export { shareNoteToGroup, getGroupBookNotes, getGroupBookNoteCounts, getShareableNotes, getShareableNotesForAllBooks, shareNotesToGroup, unshareNoteFromGroup, toggleNoteReaction, getNoteReactions } from "./notes";

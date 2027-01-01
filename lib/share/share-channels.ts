@@ -15,7 +15,9 @@ export type ShareKind =
   | "stamp"
   | "recap"
   | "yearly_recap"
-  | "reading_time";
+  | "reading_time"
+  | "group"
+  | "group_event";
 
 export type ShareContext = {
   kind: ShareKind;

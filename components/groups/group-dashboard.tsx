@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatAuthor } from "@/lib/utils/book";
@@ -28,6 +28,9 @@ import {
 import { MemberList } from "./member-list";
 import { SharedNotesList } from "./shared-notes-list";
 import { GroupBooksManager } from "./group-books-manager";
+import { GroupEventsTab, formatEventTime } from "./group-events-tab";
+import { GroupShareMenu } from "./group-share-menu";
+import { getAppUrl } from "@/lib/utils/url";
 import {
   joinGroup,
   leaveGroup,
@@ -35,7 +38,9 @@ import {
   updateGroup,
   getGroupMembershipStats,
   getNoteReactions,
+  getGroupEvents,
 } from "@/app/actions/groups";
+import type { GroupEvent } from "@/lib/utils/group-event";
 import { toast } from "sonner";
 import {
   Users,
@@ -60,6 +65,7 @@ import {
   Save,
   X,
   Loader2,
+  CalendarDays,
 } from "lucide-react";
 import { formatSmartDate } from "@/lib/utils/date";
 import { parseNoteContentFields } from "@/lib/utils/note";
@@ -90,13 +96,15 @@ interface GroupDashboardProps {
     isGuestPreview?: boolean; // 비로그인 사용자 접근 시
   };
   currentUserId?: string;
+  /** 공유 링크(?event=)로 들어왔을 때 바로 열 일정 */
+  initialEventId?: string;
 }
 
 /**
  * 모임 대시보드 컴포넌트
  * 모임 정보, 구성원, 공유 기록 표시
  */
-export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps) {
+export function GroupDashboard({ groupData, currentUserId, initialEventId }: GroupDashboardProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const { showUpgradeModal } = useUpgradeModal();
@@ -109,7 +117,10 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
   const [showJoinDialog, setShowJoinDialog] = useState(false);
   const [joinMessage, setJoinMessage] = useState("");
   const [pendingCount, setPendingCount] = useState(0);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(initialEventId ? "events" : "overview");
+  const [events, setEvents] = useState<GroupEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsLoadFailed, setEventsLoadFailed] = useState(false);
   const [reactionData, setReactionData] = useState<Record<string, { like: { count: number }; insightful: { count: number }; empathy: { count: number } }>>({});
   const [isEditingContent, setIsEditingContent] = useState(false);
   const [editContent, setEditContent] = useState("");
@@ -117,6 +128,25 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
   const [isSavingContent, setIsSavingContent] = useState(false);
 
   const isModerator = myMembership?.role === "moderator";
+  const isApprovedMember = myMembership?.status === "approved";
+
+  const loadEvents = useCallback(async () => {
+    try {
+      setEvents(await getGroupEvents(group.id));
+      setEventsLoadFailed(false);
+    } catch {
+      setEventsLoadFailed(true);
+    } finally {
+      setEventsLoading(false);
+    }
+  }, [group.id]);
+
+  // 모임 일정 로드 (승인된 멤버만)
+  useEffect(() => {
+    if (isApprovedMember) {
+      loadEvents();
+    }
+  }, [isApprovedMember, loadEvents]);
 
   // 대기 중인 멤버 수 조회
   useEffect(() => {
@@ -326,6 +356,19 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
                 </Badge>
               )}
 
+              <GroupShareMenu
+                referrerUserId={currentUserId}
+                context={{
+                  kind: "group",
+                  id: group.id,
+                  title: group.name,
+                  description: group.description || t("groups.groupShareDescription"),
+                  path: `/groups/${group.id}`,
+                  ogImageUrl: `${getAppUrl()}/share/groups/${group.id}/opengraph-image`,
+                  ctaLabel: t("groups.groupShareCta"),
+                }}
+              />
+
               {/* 설정 드롭다운 */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -375,6 +418,7 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
         <Tabs value={activeTab} onValueChange={setActiveTab} className={spacing.pageSection}>
           <TabsList className="flex-wrap h-auto gap-1 w-full sm:w-auto">
             <TabsTrigger value="overview">{t("groups.overviewTab")}</TabsTrigger>
+            <TabsTrigger value="events">{t("groups.eventsTab")}</TabsTrigger>
             <TabsTrigger value="members" className="relative">
               {t("groups.membersTab")}
               {pendingCount > 0 && (
@@ -719,6 +763,41 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
               </Card>
             )}
 
+            {/* 다가오는 일정 미리보기 */}
+            {(() => {
+              const now = Date.now();
+              const upcoming = events.filter((e) => new Date(e.starts_at).getTime() >= now).slice(0, 2);
+              if (upcoming.length === 0) return null;
+              return (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base">{t("groups.upcomingEventsCardTitle")}</CardTitle>
+                      <button
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={() => setActiveTab("events")}
+                      >
+                        {t("groups.viewAll")} →
+                      </button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {upcoming.map((event) => (
+                      <div key={event.id} className="flex items-start gap-3">
+                        <CalendarDays className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{event.title}</p>
+                          <p className="text-xs text-muted-foreground" suppressHydrationWarning>
+                            {formatEventTime(event)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
             {/* 구성원 미리보기 */}
             <Card>
               <CardHeader className="pb-2">
@@ -746,6 +825,20 @@ export function GroupDashboard({ groupData, currentUserId }: GroupDashboardProps
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="events" className={spacing.pageSection}>
+            <GroupEventsTab
+              groupId={group.id}
+              groupName={group.name}
+              events={events}
+              isLoading={eventsLoading}
+              loadFailed={eventsLoadFailed}
+              canManage={isLeader || isModerator}
+              currentUserId={currentUserId}
+              initialEventId={initialEventId}
+              onChanged={loadEvents}
+            />
           </TabsContent>
 
           <TabsContent value="members">

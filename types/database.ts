@@ -819,6 +819,56 @@ export type Database = {
           },
         ]
       }
+      group_events: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          ends_at: string | null
+          group_id: string
+          id: string
+          location: string | null
+          online_url: string | null
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          ends_at?: string | null
+          group_id: string
+          id?: string
+          location?: string | null
+          online_url?: string | null
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          ends_at?: string | null
+          group_id?: string
+          id?: string
+          location?: string | null
+          online_url?: string | null
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_events_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_invite_tokens: {
         Row: {
           created_at: string | null
@@ -1073,6 +1123,7 @@ export type Database = {
       }
       groups: {
         Row: {
+          calendar_public: boolean
           content: string | null
           created_at: string | null
           description: string | null
@@ -1085,6 +1136,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          calendar_public?: boolean
           content?: string | null
           created_at?: string | null
           description?: string | null
@@ -1097,6 +1149,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          calendar_public?: boolean
           content?: string | null
           created_at?: string | null
           description?: string | null
