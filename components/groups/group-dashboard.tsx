@@ -29,6 +29,9 @@ import { MemberList } from "./member-list";
 import { SharedNotesList } from "./shared-notes-list";
 import { GroupBooksManager } from "./group-books-manager";
 import { GroupEventsTab, formatEventTime } from "./group-events-tab";
+import { GroupBoardTab, type GroupBoardRequest } from "./group-board-tab";
+import { GroupAlbumTab } from "./group-album-tab";
+import { GroupFreeBooks } from "./group-free-books";
 import { GroupShareMenu } from "./group-share-menu";
 import { getAppUrl } from "@/lib/utils/url";
 import {
@@ -39,8 +42,10 @@ import {
   getGroupMembershipStats,
   getNoteReactions,
   getGroupEvents,
+  getGroupPosts,
 } from "@/app/actions/groups";
 import type { GroupEvent } from "@/lib/utils/group-event";
+import type { GroupPost } from "@/lib/utils/group-post";
 import { toast } from "sonner";
 import {
   Users,
@@ -118,6 +123,11 @@ export function GroupDashboard({ groupData, currentUserId, initialEventId }: Gro
   const [joinMessage, setJoinMessage] = useState("");
   const [pendingCount, setPendingCount] = useState(0);
   const [activeTab, setActiveTab] = useState(initialEventId ? "events" : "overview");
+  const [posts, setPosts] = useState<GroupPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+  const [postsLoadFailed, setPostsLoadFailed] = useState(false);
+  const [boardRequest, setBoardRequest] = useState<GroupBoardRequest | null>(null);
+  const [openEventId, setOpenEventId] = useState<string | null>(null);
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsLoadFailed, setEventsLoadFailed] = useState(false);
@@ -141,12 +151,31 @@ export function GroupDashboard({ groupData, currentUserId, initialEventId }: Gro
     }
   }, [group.id]);
 
-  // 모임 일정 로드 (승인된 멤버만)
+  const loadPosts = useCallback(async () => {
+    try {
+      setPosts(await getGroupPosts(group.id));
+      setPostsLoadFailed(false);
+    } catch {
+      setPostsLoadFailed(true);
+    } finally {
+      setPostsLoading(false);
+    }
+  }, [group.id]);
+
+  // 모임 일정·게시글 로드 (승인된 멤버만)
   useEffect(() => {
     if (isApprovedMember) {
       loadEvents();
+      loadPosts();
     }
-  }, [isApprovedMember, loadEvents]);
+  }, [isApprovedMember, loadEvents, loadPosts]);
+
+  const clearBoardRequest = useCallback(() => setBoardRequest(null), []);
+  const clearOpenEventId = useCallback(() => setOpenEventId(null), []);
+  const openPost = (postId: string) => {
+    setBoardRequest({ type: "open", postId });
+    setActiveTab("board");
+  };
 
   // 대기 중인 멤버 수 조회
   useEffect(() => {
@@ -419,6 +448,8 @@ export function GroupDashboard({ groupData, currentUserId, initialEventId }: Gro
           <TabsList className="flex-wrap h-auto gap-1 w-full sm:w-auto">
             <TabsTrigger value="overview">{t("groups.overviewTab")}</TabsTrigger>
             <TabsTrigger value="events">{t("groups.eventsTab")}</TabsTrigger>
+            <TabsTrigger value="board">{t("groups.boardTab")}</TabsTrigger>
+            <TabsTrigger value="album">{t("groups.albumTab")}</TabsTrigger>
             <TabsTrigger value="members" className="relative">
               {t("groups.membersTab")}
               {pendingCount > 0 && (
@@ -837,7 +868,42 @@ export function GroupDashboard({ groupData, currentUserId, initialEventId }: Gro
               canManage={isLeader || isModerator}
               currentUserId={currentUserId}
               initialEventId={initialEventId}
+              openEventId={openEventId}
+              onOpenEventHandled={clearOpenEventId}
+              posts={posts}
+              onWriteReview={(eventId) => {
+                setBoardRequest({ type: "write", eventId });
+                setActiveTab("board");
+              }}
+              onOpenPost={openPost}
               onChanged={loadEvents}
+            />
+          </TabsContent>
+
+          <TabsContent value="board" className={spacing.pageSection}>
+            <GroupBoardTab
+              groupId={group.id}
+              posts={posts}
+              events={events}
+              isLoading={postsLoading}
+              loadFailed={postsLoadFailed}
+              canManage={isLeader || isModerator}
+              currentUserId={currentUserId}
+              request={boardRequest}
+              onRequestHandled={clearBoardRequest}
+              onChanged={loadPosts}
+            />
+          </TabsContent>
+
+          <TabsContent value="album" className={spacing.pageSection}>
+            <GroupAlbumTab
+              posts={posts}
+              events={events}
+              onOpenPost={openPost}
+              onOpenEvent={(eventId) => {
+                setOpenEventId(eventId);
+                setActiveTab("events");
+              }}
             />
           </TabsContent>
 
@@ -853,6 +919,7 @@ export function GroupDashboard({ groupData, currentUserId, initialEventId }: Gro
 
           <TabsContent value="books" className={spacing.pageSection}>
             <GroupBooksManager groupId={group.id} groupName={group.name} isLeader={isLeader} />
+            <GroupFreeBooks groupId={group.id} />
           </TabsContent>
 
           <TabsContent value="notes" className={spacing.pageSection}>

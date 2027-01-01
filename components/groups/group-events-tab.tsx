@@ -39,6 +39,7 @@ import {
   Loader2,
   MapPin,
   Pencil,
+  PenLine,
   Plus,
   Trash2,
   Video,
@@ -62,6 +63,8 @@ import {
   type GroupEventInput,
 } from "@/app/actions/groups";
 import { GroupShareMenu } from "./group-share-menu";
+import { RecordPhotoStrip } from "@/components/records/record-photo-strip";
+import { GROUP_IMAGE_MAX, type GroupPost } from "@/lib/utils/group-post";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const PAST_EVENTS_LIMIT = 10;
@@ -82,6 +85,7 @@ const EMPTY_FORM: GroupEventInput = {
   location: "",
   onlineUrl: "",
   description: "",
+  imageUrls: [],
 };
 
 function eventToForm(event: GroupEvent): GroupEventInput {
@@ -94,6 +98,7 @@ function eventToForm(event: GroupEvent): GroupEventInput {
     location: event.location ?? "",
     onlineUrl: event.online_url ?? "",
     description: event.description ?? "",
+    imageUrls: event.image_urls,
   };
 }
 
@@ -108,6 +113,13 @@ interface GroupEventsTabProps {
   currentUserId?: string;
   /** 공유 링크로 들어왔을 때 바로 열 일정 */
   initialEventId?: string;
+  /** 다른 탭(사진첩)에서 열어 달라고 넘긴 일정 */
+  openEventId: string | null;
+  onOpenEventHandled: () => void;
+  /** 일정에 연결된 후기를 보여 주기 위한 게시글 목록 */
+  posts: GroupPost[];
+  onWriteReview: (eventId: string) => void;
+  onOpenPost: (postId: string) => void;
   onChanged: () => Promise<void> | void;
 }
 
@@ -123,6 +135,11 @@ export function GroupEventsTab({
   canManage,
   currentUserId,
   initialEventId,
+  openEventId,
+  onOpenEventHandled,
+  posts,
+  onWriteReview,
+  onOpenPost,
   onChanged,
 }: GroupEventsTabProps) {
   const { t } = useTranslation();
@@ -154,6 +171,14 @@ export function GroupEventsTab({
   }, [events]);
 
   const detailEvent = events.find((e) => e.id === detailEventId) ?? null;
+  const detailReviews = detailEvent ? posts.filter((post) => post.event_id === detailEvent.id) : [];
+
+  // 사진첩에서 넘어온 일정 열기
+  useEffect(() => {
+    if (!openEventId) return;
+    setDetailEventId(openEventId);
+    onOpenEventHandled();
+  }, [openEventId, onOpenEventHandled]);
 
   // 공유 링크로 들어온 일정이 있으면 그 달을 보여 준다
   useEffect(() => {
@@ -376,6 +401,37 @@ export function GroupEventsTab({
               {detailEvent.description && (
                 <p className="whitespace-pre-wrap text-muted-foreground">{detailEvent.description}</p>
               )}
+              {detailEvent.image_urls.map((url, index) => (
+                <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" className="block">
+                  {/* 원본 비율을 알 수 없어 next/image 대신 img 를 쓴다 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="w-full rounded-md" loading="lazy" />
+                </a>
+              ))}
+              <div className="space-y-2 border-t pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-medium">
+                    {t("groups.eventReviews")} {detailReviews.length}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => onWriteReview(detailEvent.id)}>
+                    <PenLine className="mr-1 h-4 w-4" />
+                    {t("groups.eventWriteReview")}
+                  </Button>
+                </div>
+                {detailReviews.map((post) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    onClick={() => onOpenPost(post.id)}
+                    className="block w-full truncate rounded-md border px-3 py-2 text-left hover:bg-muted/50"
+                  >
+                    {post.title}
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {post.author?.name || t("groups.unknownUser")}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
             <DialogFooter className="flex-row flex-wrap gap-2 sm:justify-between">
               <div className="flex gap-2">
@@ -521,6 +577,15 @@ export function GroupEventsTab({
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("groups.photosLabel")}</Label>
+              <RecordPhotoStrip
+                urls={form.imageUrls ?? []}
+                onChange={(urls) => setForm({ ...form, imageUrls: urls })}
+                max={GROUP_IMAGE_MAX}
+                disabled={isSaving}
               />
             </div>
           </div>

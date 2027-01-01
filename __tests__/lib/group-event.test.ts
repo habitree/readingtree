@@ -19,6 +19,7 @@ const baseEvent: GroupEvent = {
   ends_at: null,
   location: "강남역 스터디룸",
   online_url: null,
+  image_urls: [],
 };
 
 describe("kstInputToDate", () => {
